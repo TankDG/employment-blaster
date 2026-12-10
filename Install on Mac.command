@@ -66,6 +66,16 @@ LAUNCH
 chmod +x "$APP/Contents/MacOS/launch"
 touch "$APP"
 
+# Connect the assistants that are installed, so they see the app's tools.
+if command -v codex >/dev/null 2>&1; then
+  codex mcp add employment-blaster -- "$DIR/.venv/bin/python" "$DIR/mcp_server.py" >/dev/null 2>&1 \
+    && echo "     Connected to ChatGPT / Codex"
+fi
+if command -v claude >/dev/null 2>&1; then
+  claude mcp add --scope user employment-blaster -- "$DIR/.venv/bin/python" "$DIR/mcp_server.py" >/dev/null 2>&1 \
+    && echo "     Connected to Claude Code"
+fi
+
 echo "3/3  Starting"
 open "$APP"
 echo

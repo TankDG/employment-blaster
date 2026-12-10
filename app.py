@@ -1247,17 +1247,24 @@ def _on_start() -> None:
                 f"{len(res['possible_rejections'])} possible rejections, {len(res['possible_next_steps'])} possible next steps")
         except Exception as exc:
             log(f"Start-up Gmail check failed: {exc}")
-    cli = shutil.which("claude")
-    if cfg.get("claude_check_on_start", True) and cli and Gmail().available:
+    if not (cfg.get("claude_check_on_start", True) and Gmail().available):
+        return
+    # Let the assistant read the threads and update the stages, unattended.
+    # Claude Code if it is installed, otherwise Codex (ChatGPT's local agent).
+    prompt = "Run the check-job-status procedure for Employment Blaster (see AGENTS.md)."
+    order = ["codex", "claude"] if which == "chatgpt" else ["claude", "codex"]
+    for name in order:
+        cli = shutil.which(name)
+        if not cli:
+            continue
+        cmd = [cli, "-p", prompt, "--allowedTools", "mcp__employment-blaster"] if name == "claude" else [cli, "exec", prompt]
         try:
-            subprocess.Popen([cli, "-p", "Run the check-job-status skill for Employment Blaster.",
-                              "--allowedTools", "mcp__employment-blaster"],
-                             cwd=str(ROOT), stdout=open(ROOT / ".claude-check.log", "ab"), stderr=subprocess.STDOUT,
-                             start_new_session=True)
-            log("Claude is reading the email threads in the background (check-job-status).")
+            subprocess.Popen(cmd, cwd=str(ROOT), stdout=open(ROOT / ".claude-check.log", "ab"),
+                             stderr=subprocess.STDOUT, start_new_session=True)
+            log(f"{'Claude' if name == 'claude' else 'ChatGPT (Codex)'} is reading the email threads in the background.")
         except Exception as exc:
-            log(f"Could not start Claude for the status check: {exc}")
-
+            log(f"Could not start {name} for the status check: {exc}")
+        break
 
 
 @app.post("/api/restart")

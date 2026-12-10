@@ -74,6 +74,19 @@ templates in each language.
 
 Keep the app running while you talk to Claude.
 
+### Connect ChatGPT
+
+The same tools work in ChatGPT, through its desktop app or Codex. The
+installer registers them automatically when the `codex` command is present.
+By hand: in the ChatGPT desktop app open Settings, MCP servers, Add server,
+choose STDIO, and enter the command
+`/full/path/to/employment-blaster/.venv/bin/python /full/path/to/employment-blaster/mcp_server.py`.
+Or in a terminal: `codex mcp add employment-blaster -- <that command>`.
+
+Then open this folder as a project and say **"set me up"**. ChatGPT reads
+`AGENTS.md`, which gives it the same instructions Claude gets. ChatGPT on
+the web cannot reach a program on your computer, so use the desktop app.
+
 ### By hand
 
 Open http://127.0.0.1:8731/setup and fill in the form: you, your CV, your
@@ -143,12 +156,13 @@ The main page is a dashboard:
    under Notifications. This needs no AI.
 3. If the Claude Code command line tool is installed, Claude also reads the
    email threads in the background and updates each application's stage
-   (the `check-job-status` skill). ChatGPT can be opened but cannot be
-   driven this way.
+   (the `check-job-status` skill). With `open_on_start: chatgpt` and the
+   Codex command line tool installed, ChatGPT's agent does the same.
 
-### Skills for Claude
+### Skills for Claude and ChatGPT
 
-In `.claude/skills/`, used automatically by Claude Code in this folder:
+In `.claude/skills/`. Claude Code picks them up by itself, and ChatGPT is
+pointed to the same files by `AGENTS.md`:
 
 | Say | Skill | What it does |
 | --- | --- | --- |
