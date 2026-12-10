@@ -335,9 +335,22 @@ def _filters(cfg: dict, prof: dict) -> dict:
         allow += language_allow_patterns(code)
     if pats:
         hx["language_required"] = {"scope": "both", "patterns": pats, "allow_if_present": allow}
+        # a title that itself names a language the user does not speak
+        # ("German-speaking", "deutschsprachig", "native French")
+        names = []
+        for code in unspoken_languages(prof):
+            eng, native, _ = LANGUAGES[code]
+            names += [eng] + list(native)
+        tpats = []
+        if names:
+            alt = "|".join(re.escape(n) for n in names)
+            tpats += [f"\\b({alt})[- ]?(speaking|speaker|speakers|sprachig\\w*|sprechend\\w*|native|market)\\b",
+                      f"\\b(native|fluent|fließend\\w*|muttersprach\\w*)[- ]({alt})\\b",
+                      f"\\(({alt})\\)"]
         if "de" in unspoken_languages(prof):
-            hx["language_title"] = {"scope": "title", "allow_if_present": [], "patterns": [
-                "\\b(dach|vertrieb\\w*|mitarbeiter\\w*|werkstudent\\w*|kundenberat\\w*|referent\\w*|sachbearbeit\\w*|kaufm\\w*)\\b"]}
+            tpats.append("\\b(dach|vertrieb\\w*|mitarbeiter\\w*|werkstudent\\w*|kundenberat\\w*|referent\\w*|sachbearbeit\\w*|kaufm\\w*|deutschsprach\\w*)\\b")
+        if tpats:
+            hx["language_title"] = {"scope": "title", "allow_if_present": [], "patterns": tpats}
     # experience
     exp = prof["experience"]
     n = int(exp.get("max_years_required") or 0)

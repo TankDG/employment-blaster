@@ -491,13 +491,15 @@ class Pipeline:
             for c in mine:
                 c.email, c.email_status = "", ""
 
-    def expand_companies(self) -> None:
-        """Optional: every other open role at each company. Off by default
-        because it needs the company id and a job-list crawl, which is the
-        fragile part. Turn it on per run if you really want it."""
+    def expand_companies(self, only: set | None = None) -> None:
+        """Every other open role at each company. `only` limits it to those
+        company keys (used by the regular run, which re-checks the companies
+        you were already following and leaves the freshly found ones alone)."""
         seen = {j.key() for j in self.jobs}
         for comp in list(self.companies.values()):
-            if self.filters.company_blocked(comp.name):
+            if only is not None and comp.key() not in only:
+                continue
+            if self.filters.company_blocked(comp.name) or comp.rejected:
                 continue
             if not comp.linkedin_company_id and comp.linkedin_url:
                 slug = self.fetcher.parse_linkedin_url(comp.linkedin_url).get("company_slug")
