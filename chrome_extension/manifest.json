@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Employment Blaster RocketReach reader",
+  "version": "1.0",
+  "description": "When the Employment Blaster app opens a Google search or a RocketReach email-format page for a company (marked bjc= in the URL), reads what the page shows and sends it to the app on this laptop. Does nothing on any other page.",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8731/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.google.com/search*",
+        "https://www.google.de/search*",
+        "https://www.google.it/search*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://rocketreach.co/*"
+      ],
+      "js": [
+        "rocketreach.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
