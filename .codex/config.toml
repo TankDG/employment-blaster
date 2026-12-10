@@ -1,0 +1,6 @@
+# Lets ChatGPT desktop and Codex use the app's tools when this folder is
+# opened as a trusted project. The installer also registers the server for
+# your whole account with full paths, which is the more reliable route.
+[mcp_servers.employment-blaster]
+command = "python3"
+args = ["mcp_server.py"]
