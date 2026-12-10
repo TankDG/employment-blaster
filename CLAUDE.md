@@ -2,7 +2,8 @@
 
 You are helping someone set up and run Employment Blaster, a local app that
 finds open roles for them, builds a CV per company, finds the right people to
-contact at each company and writes the outreach. You have the
+contact at each company, writes the outreach, lets them send what they tick
+(20 emails a day at most) and tracks every application. You have the
 `employment-blaster` MCP tools. If you do not see them, you are running inside
 the project folder: edit `config/profile.yaml` and `config/cv_blocks.yaml`
 directly, following the two `*.example.yaml` files.
@@ -110,12 +111,12 @@ this order. Clay is required, the others are optional. For each one, tell them t
 the setup page or paste it to you here.
 - **Clay** (required: it finds the people, and without it there is nobody
   to contact): sign up at app.clay.com, the free plan is
-  enough to start. Settings, API keys, create a key. Paste it in the setup page.
+  enough to start. Settings, API keys, create a key.
 - **Anthropic** (optional): with a key the app writes the personal emails
   on its own with Claude Sonnet (Sonnet is fine). Without a key, **you write
   them**: see "Writing the outreach" below. Tell the user both options and
   that the second one costs nothing extra. console.anthropic.com, API keys.
-- **Gmail** (drafts, labels, tracking): their Gmail address plus an app
+- **Gmail** (sending, drafts, labels, tracking): their Gmail address plus an app
   password. Steps: turn on 2-Step Verification, open
   myaccount.google.com/apppasswords, create one, paste the 16 letters in the
   setup page. Stress that it is not their normal password, that the app
@@ -129,7 +130,9 @@ names show as set.
 
 **10. Chrome extension.** For the email format lookup: Chrome, Extensions,
 Developer mode on, Load unpacked, pick the `chrome_extension` folder. It
-needs a free RocketReach account logged in in that Chrome.
+needs a free RocketReach account logged in in that Chrome. Lookups open as
+background tabs that close by themselves. If they loaded an older version of
+the extension, they press the reload arrow on its card.
 
 ## Writing the outreach (when there is no API key)
 
@@ -179,7 +182,9 @@ Interview, Business case, Final round, Offer, Rejected (the list is in
   Jobs added by link are always kept.
 - If good jobs are being dropped or bad ones kept, adjust `roles[].titles`,
   `keywords` or `exclude` and run again.
-- Results are in the app and in `workspace/outreach.xlsx`.
+- Results are in the app: Applications (stage per company), Outreach (the
+  emails, which the user ticks and sends) and Notifications. A copy is in
+  `workspace/outreach.xlsx`.
 
 ## Where things live
 

@@ -12,6 +12,16 @@ where you want to work and which roles you want. It then:
    the head of the team, recruiters) and works out their email address.
 5. **Writes the outreach**, in your voice, and in the contact's language when
    you speak it (people in Germany get German if you speak German, and so on).
+6. **Sends what you choose.** You tick the people in a table and press Send.
+   The emails leave from your own Gmail with your signature and the CV for
+   that company, at most 20 a day. Nothing goes out that you did not tick.
+7. **Tracks every application**: who replied, what bounced, which company
+   invited you to an interview or a case study, which one said no. Changes
+   show up as notifications on the main page.
+
+It works together with Claude or ChatGPT on your computer: the assistant sets
+you up, writes the emails when you have no API key, and reads your email
+threads to keep each application's status up to date. It never sends for you.
 
 Everything stays on your machine. Your profile, CV and keys are never
 committed to git.
@@ -52,9 +62,10 @@ There are two ways. Both fill in the same file, `config/profile.yaml`.
 
 ### With Claude (recommended)
 
-Claude interviews you and writes the files: the job title synonyms for each
-role, the list of people to contact for it, your CV content and the outreach
-templates in each language.
+Claude interviews you and fills in everything: your details and signature,
+cities, roles (picked from a menu, each with its department and the people
+to contact), your CV content and the outreach templates in each language.
+The Mac installer connects Claude Code by itself when it is installed.
 
 - **Claude Code**: open a terminal in this folder, run `claude`, approve the
   `employment-blaster` connector when asked, and say **"set me up"**.
@@ -111,7 +122,6 @@ more private route, because a pasted key stays in your chat history.
 | `ANTHROPIC_API_KEY` | The app writes the personal emails by itself (Sonnet is fine). Without it, Claude writes them when you say "write my outreach" | console.anthropic.com, API keys. Pay as you go, about one cent per email |
 | `GMAIL_ADDRESS` / `GMAIL_APP_PASSWORD` | Sending the emails you tick (20 a day at most) or saving them as drafts, with CV and signature; labels `Jobs/Company`; reply and bounce tracking; rejected companies moved to `Jobs Rejected/Company` | An app password from myaccount.google.com/apppasswords (needs 2-Step Verification). Not your normal password |
 | `SMARTPROXY_USER` / `SMARTPROXY_PASS` | Fewer LinkedIn rate limits when reading many postings | Any rotating residential proxy. Set its host in `config/settings.yaml` under `proxy.host` |
-
 
 ## Chrome extension (email formats)
 
@@ -193,22 +203,25 @@ are generic, and your profile is laid on top of them when the app loads:
 
 ## Status
 
-Tested on Mac. The Windows installer is written but not yet tried on a real machine.
+This is a first public version. What has and has not been tried:
 
-Works: dashboard, stages, notifications, setup (page and Claude), filters, scoring, CV per company, contacts,
-email formats, AI and template outreach, language aware messages, workbook.
+| Part | State |
+| --- | --- |
+| Setup page, role menu, signature, dashboard, stages, notifications, filters, scoring, CV per company, language aware templates | Checked with example data |
+| Outreach sending, Gmail drafts, labels, reply and bounce tracking, rejected labels | Checked against a simulated mailbox only, not yet against a real Gmail account. If a step fails it says why and changes nothing |
+| **Find jobs for my profile** (LinkedIn public search) | Not yet run against LinkedIn. It can be rate limited without a proxy. If it returns little, paste links |
+| Chrome extension background tabs | Not yet run in a real Chrome |
+| Installers (Mac and Windows), start-up check by Claude or ChatGPT | Written, not yet run on a real machine |
 
-New and lightly tested: **Find jobs for my profile** uses LinkedIn's public
-search. It can be rate limited without a proxy. If it returns little, paste links.
-
-New and not yet run against a real mailbox: **Outreach** sending and the
-**Gmail** card (drafts, labels, tracking, rejected). The logic is tested against a simulated mailbox.
-If a step fails it says why and changes nothing.
+If something breaks, the **Logs** page shows the step and the reason.
 
 ## Privacy
 
-`.env`, `config/profile.yaml`, `config/cv_blocks.yaml` and `workspace/` are in
-`.gitignore`. Check `git status` before you push a fork.
+`.env`, `config/profile.yaml`, `config/cv_blocks.yaml`, your signature picture
+and `workspace/` are in `.gitignore`. Check `git status` before you push a fork.
+
+The app has no password and answers only on your own computer (`127.0.0.1`).
+It refuses requests that come from other websites.
 
 ## License
 
