@@ -51,10 +51,10 @@ code{font:12.5px var(--mono);background:var(--bg);border:1px solid var(--line);p
 <div id="todo" class="todo">Loading…</div>
 
 <div class="card" style="margin-top:16px">
-  <h2>The easy way: let Claude do it</h2>
-  <p class="h">Open this folder in Claude (Claude Code, or Claude Desktop with the connector from the README) and say
-  <code>set me up</code>. Claude reads your CV, asks about cities, roles, experience and how you want to sound, and fills in
-  everything on this page. Keys can be typed below, or pasted to Claude if you prefer.</p>
+  <h2>The easy way: let Claude or ChatGPT do it</h2>
+  <p class="h">Open Claude or ChatGPT on this computer (the installer connects them to the app, see the README) and say
+  <code>set me up</code>. It reads your CV, asks about cities, roles, experience and how you want to sound, and fills in
+  everything on this page. Keys can be typed below, or pasted in that chat if you prefer.</p>
 </div>
 
 <div class="card"><h2>You</h2><p class="h">Shown on your CV and in the signature of your messages.</p>
