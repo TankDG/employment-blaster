@@ -1097,12 +1097,15 @@ def discover():
         p = pipeline()
         step(f"Searching open roles: {', '.join(st['roles'])} in {', '.join(st['cities'])}")
         before = {c.name for c in p.companies.values()}
+        from src.models import company_key
+        # the companies you were already following: those with a kept role
+        following = {company_key(j.company) for j in p.jobs if j.passed} & set(p.companies)
         n = p.discover(days=days, limit=limit)
         log(f"  {n} new postings read")
-        if p.companies:
-            step(f"Checking the {len(p.companies)} companies you already have for new roles")
+        if following:
+            step(f"Checking the {len(following)} companies you already follow for new roles")
             try:
-                p.expand_companies()
+                p.expand_companies(only=following)
             except Exception as exc:  # one bad careers page must not stop the run
                 log(f"  could not re-check every company: {exc}")
         step("Scoring the jobs")
@@ -1152,8 +1155,7 @@ def open_folder():
 
 @app.post("/api/quit")
 def quit_app():
-    if STATE["running"]:
-        return jsonify({"error": "a stage is running; wait for it to finish"}), 409
+    """Stops the app, also in the middle of a run: what was found so far is saved."""
     try:
         pipeline().save_state()
     except Exception:
