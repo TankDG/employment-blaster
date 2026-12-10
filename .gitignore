@@ -1,0 +1,22 @@
+# secrets and personal files: never commit these
+.env
+config/profile.yaml
+config/cv_blocks.yaml
+config/signature.*
+workspace/
+contacts/
+data/
+# noise
+__pycache__/
+*.pyc
+*.bak*
+.backup*/
+.cleanup_backup/
+_to_delete/
+.DS_Store
+.venv/
+.port
+.app.pid
+.app.log
+start.bat
+.claude-check.log
