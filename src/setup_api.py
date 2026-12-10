@@ -27,29 +27,27 @@ KEYS = {
         "console.anthropic.com > API keys > Create key. Pay as you go: add a few euros of credit "
         "under Billing. One email costs about one cent.", False),
     "CLAY_API_KEY": (
-        "Finds the people to contact at each company (founders, heads of your department, recruiters). "
-        "Without it you can drop a CSV of contacts exported from any tool.",
+        "Required. Clay is how the app finds the people to contact at each company: founders, the "
+        "heads of your department, recruiters. Without it there is nobody to write to.",
         "Sign up at app.clay.com (the free plan is enough to start). Then Settings > API keys > "
         "Create new key, and copy it. The app only uses people search, at most 50 people per company.",
-        False),
+        True),
     "SMARTPROXY_USER": (
         "Optional. Only helps when many LinkedIn job links are read in a row, to avoid rate limits.",
         "Any rotating residential proxy sold pay as you go (for example Decodo, formerly Smartproxy). "
         "Put its host in config/settings.yaml under proxy.host.", False),
     "SMARTPROXY_PASS": ("Password of the proxy above.", "Same place as the proxy username.", False),
     "GMAIL_ADDRESS": (
-        "Your Gmail address. With the app password below, the app creates your drafts in Gmail "
-        "(text, signature, CV attached), files them under the label Jobs/Company, sees what you sent "
-        "and who replied, and moves rejected companies to Jobs Rejected/Company. It never sends.",
+        "Your Gmail address. With the app password below, the app sends the emails you tick under "
+        "Outreach (at most 20 a day, with signature and CV), can put them in your Drafts instead, files "
+        "everything under the label Jobs/Company, sees who replied, and moves rejected companies to "
+        "Jobs Rejected/Company. Nothing is sent unless you tick it and press Send.",
         "The address you send applications from.", False),
     "GMAIL_APP_PASSWORD": (
         "A password made only for this app. Not your normal Google password.",
         "1) Turn on 2-Step Verification at myaccount.google.com/security. 2) Open "
         "myaccount.google.com/apppasswords, type a name such as Employment Blaster, press Create. "
         "3) Paste the 16 letters here. You can delete it there at any time to cut the app off.", False),
-    "SHEET_WEBHOOK_URL": (
-        "Optional. Mirrors the tracker to a Google Sheet.",
-        "See optional/google_sheet/README.md.", False),
 }
 
 
@@ -70,8 +68,8 @@ def _read_env() -> dict[str, str]:
 
 def key_status() -> list[dict]:
     have = _read_env()
-    return [{"name": k, "set": bool(have.get(k)), "what_for": what, "where_to_get_it": where}
-            for k, (what, where, _req) in KEYS.items()]
+    return [{"name": k, "set": bool(have.get(k)), "required": bool(req), "what_for": what, "where_to_get_it": where}
+            for k, (what, where, req) in KEYS.items()]
 
 
 def set_keys(values: dict[str, str]) -> list[str]:
@@ -111,6 +109,8 @@ def status(cfg_dir: str | Path = "config") -> dict:
     blocks = Path(cfg_dir) / "cv_blocks.yaml"
     cv_is_example = blocks.exists() and "ALEX EXAMPLE" in blocks.read_text(encoding="utf-8")
     todo = list(missing(prof))
+    if not any(k["name"] == "CLAY_API_KEY" and k["set"] for k in keys):
+        todo.append("your Clay key, which finds the people to contact (Setup, Keys)")
     if cv_is_example:
         todo.append("your CV content (config/cv_blocks.yaml still holds the example person)")
     return {

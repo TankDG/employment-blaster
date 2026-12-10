@@ -1,12 +1,13 @@
 """The Gmail steps of the pipeline: drafts, tracking, rejections.
 
-Rules (the same ones the Google Sheet script follows):
+Rules:
   * a draft is created only for a contact that is READY, has an address and a text
   * a company counts as contacted once any email to it was sent: no new
     drafts are created for it unless asked explicitly
   * a rejected company gets nothing more, and its mail moves from
     "Jobs/<Company>" to "Jobs Rejected/<Company>"
-  * nothing is ever sent from here
+  * an email is sent only when the person ticked it in the app and pressed
+    Send, and never more than the daily limit (20 unless changed)
 """
 
 from __future__ import annotations
@@ -16,9 +17,8 @@ from pathlib import Path
 
 from . import signature
 from .gmail import Gmail, REJECTION_RX, body_html, label_name, today
-from .models import company_key
+from .models import company_key, cv_path as _cv_path
 from .profile import load_profile
-from .sheet_sync import _cv_path
 
 
 def _by_company(p) -> dict[str, list]:
@@ -131,7 +131,90 @@ def summary(p) -> dict:
             "possible_rejections": getattr(p, "possible_rejections", [])}
 
 
-def create_drafts(p, company: str = "", include_contacted: bool = False, gmail: Gmail | None = None) -> dict:
+def daily_limit(p) -> int:
+    return int((p.settings.get("outreach") or {}).get("daily_limit", 20))
+
+
+def sent_today(p) -> int:
+    return sum(1 for c in p.contacts if c.sent_on == today())
+
+
+def outreach_rows(p) -> dict:
+    """Every contact with an address, for the outreach table."""
+    rows = []
+    for c in p.contacts:
+        if not c.email:
+            continue
+        comp = p.companies.get(company_key(c.company))
+        jobs = [j for j in p.jobs if company_key(j.company) == company_key(c.company)]
+        role = max(jobs, key=lambda j: (j.pinned, j.score)).title if jobs else ""
+        rejected = bool(comp and comp.rejected)
+        can = c.status in ("", "READY") and bool(c.email_body) and not rejected
+        rows.append({"id": c.key(), "company": comp.name if comp else c.company, "role": role,
+                     "name": c.full_name, "title": c.title, "email": c.email, "email_status": c.email_status,
+                     "subject": c.email_subject, "body": c.email_body, "linkedin": c.linkedin_url,
+                     "linkedin_note": c.linkedin_note, "priority": c.priority,
+                     "status": "REJECTED" if rejected and c.status in ("", "READY", "SKIP") else (c.status or "READY"),
+                     "sent_on": c.sent_on, "replied": c.replied, "selectable": can,
+                     "why_not": "" if can else ("company rejected" if rejected else "no text yet" if not c.email_body
+                                                else "already a draft in Gmail: send it there" if c.status == "DRAFTED"
+                                                else c.status.lower())})
+    order = {"READY": 0, "DRAFTED": 1, "SENT": 2, "BOUNCED": 3, "SKIP": 4, "REJECTED": 5}
+    rows.sort(key=lambda r: (order.get(r["status"], 9), not r["selectable"], r["company"].lower(), r["priority"] != "top"))
+    return {"rows": rows, "sent_today": sent_today(p), "daily_limit": daily_limit(p)}
+
+
+def save_text(p, ident: str, subject: str, body: str) -> dict:
+    c = next((x for x in p.contacts if x.key() == ident), None)
+    if not c:
+        return {"error": "contact not found"}
+    if c.status not in ("", "READY"):
+        return {"error": "this email was already drafted or sent"}
+    c.email_subject, c.email_body, c.text_source = subject.strip(), body.strip(), "hand"
+    return {"ok": True}
+
+
+def send_selected(p, ids: list[str], gmail: Gmail | None = None, smtp_factory=None) -> dict:
+    """Send the emails the person ticked, up to what is left of today's limit."""
+    prof = load_profile(p.cfg_dir)
+    sig_html = signature.as_html(prof, "cid:sig" if signature.PICTURE.is_file() else "")
+    sig_text = signature.as_text(prof)
+    pattern = p.settings["candidate"]["cv_filename_pattern"]
+    left = daily_limit(p) - sent_today(p)
+    want = [c for c in p.contacts if c.key() in set(ids)]
+    sent, held, refused, failed = [], [], [], []
+    g = gmail or Gmail()
+    if not g.available:
+        raise RuntimeError("Gmail is not set up: add GMAIL_ADDRESS and GMAIL_APP_PASSWORD in Setup > Keys")
+    for c in want:
+        comp = p.companies.get(company_key(c.company))
+        name = comp.name if comp else c.company
+        if (comp and comp.rejected) or c.status not in ("", "READY") or not c.email or not c.email_body:
+            refused.append(f"{c.full_name} ({name})")
+            continue
+        if left <= 0:
+            held.append(f"{c.full_name} ({name})")
+            continue
+        cv = Path(_cv_path(p.paths["cv_dir"], pattern, name))
+        try:
+            g.send(to=c.email, subject=c.email_subject or f"Application at {name}",
+                   text=c.email_body.strip() + "\n\n" + sig_text, html_body=body_html(c.email_body, sig_html),
+                   attachment=cv if cv.is_file() else None, picture=signature.PICTURE, smtp_factory=smtp_factory)
+        except Exception as exc:
+            failed.append(f"{c.full_name} ({name}): {exc}")
+            if "login" in str(exc).lower():
+                break
+            continue
+        c.status, c.sent_on = "SENT", today()
+        sent.append(f"{c.full_name} ({name})")
+        left -= 1
+        p._progress(f"Sending ({len(sent)})")
+    return {"sent": sent, "held_for_tomorrow": held, "not_sendable": refused, "failed": failed,
+            "sent_today": sent_today(p), "daily_limit": daily_limit(p)}
+
+
+def create_drafts(p, company: str = "", include_contacted: bool = False, gmail: Gmail | None = None,
+                  ids: list[str] | None = None) -> dict:
     prof = load_profile(p.cfg_dir)
     sig_html = signature.as_html(prof, "cid:sig" if signature.PICTURE.is_file() else "")
     sig_text = signature.as_text(prof)
@@ -146,13 +229,14 @@ def create_drafts(p, company: str = "", include_contacted: bool = False, gmail: 
                 continue
             comp = p.companies.get(key)
             name = comp.name if comp else group[0].company
-            todo = [c for c in group if c.status in ("", "READY") and c.email and c.email_body]
+            todo = [c for c in group if c.status in ("", "READY") and c.email and c.email_body
+                    and (ids is None or c.key() in ids)]
             if not todo:
                 continue
             if comp and comp.rejected:
                 skipped.append(f"{name}: rejected")
                 continue
-            if contacted(group) and not (include_contacted or want):
+            if contacted(group) and not (include_contacted or want or ids is not None):
                 skipped.append(f"{name}: already contacted, left alone")
                 continue
             cv = Path(_cv_path(p.paths["cv_dir"], pattern, name))

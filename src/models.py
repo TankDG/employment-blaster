@@ -155,3 +155,11 @@ class Contact:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def cv_path(cv_dir: str, pattern: str, company: str) -> str:
+    """Where the CV built for a company is saved."""
+    import re
+    from pathlib import Path
+    folder = re.sub(r'[\\/:*?"<>|]+', "", company).strip() or slugify(company)
+    return str(Path(cv_dir) / pattern.format(company=folder, company_slug=slugify(company)))

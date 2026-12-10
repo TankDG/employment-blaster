@@ -115,7 +115,7 @@ code{font:12.5px var(--mono);background:var(--bg);border:1px solid var(--line);p
 <div class="row"><button class="primary" id="save">Save profile</button><span id="msg"></span></div>
 
 <div class="card" style="margin-top:22px"><h2>Keys</h2>
-  <p class="h">Stored only in the <code>.env</code> file in this folder on your computer. They are never shown again after saving, and never sent anywhere except to the service they belong to. Leave a field empty to keep what is stored. All of them are optional: the app works with pasted links and templates alone.</p>
+  <p class="h">Stored only in the <code>.env</code> file in this folder on your computer. They are never shown again after saving, and never sent anywhere except to the service they belong to. Leave a field empty to keep what is stored. Clay is required, because it finds the people. The others are optional.</p>
   <div id="keys"></div>
   <div class="row"><button class="primary" id="savekeys">Save keys</button><span id="kmsg"></span></div>
 </div>
@@ -147,7 +147,7 @@ async function load(){
   const o=P.outreach; $("local").checked=!!o.write_in_local_language;
   for(const k of ["facts","voice","rules","email_template","linkedin_note"]) $(k).value=o[k]||"";
   todo(r.status);
-  $("keys").innerHTML=r.keys.map(k=>`<div class="key"><b>${k.name}</b><span class="st ${k.set?"set":""}">${k.set?"saved":"not set"}</span>
+  $("keys").innerHTML=r.keys.map(k=>`<div class="key"><b>${k.name}</b><span class="st ${k.set?"set":""}">${k.set?"saved":(k.required?"required, not set":"not set")}</span>
     <p>${esc(k.what_for)}</p><p><b style="font:inherit;color:var(--ink)">Where to get it:</b> ${esc(k.where_to_get_it)}</p>
     <input type="${/ADDRESS|USER|URL/.test(k.name)?"text":"password"}" data-key="${k.name}" autocomplete="off" placeholder="${k.set?"leave empty to keep the saved value":(k.name==="ANTHROPIC_API_KEY"?"sk-ant-... optional, Sonnet is fine. Empty = Claude writes for you":"paste here")}"></div>`).join("");
 }

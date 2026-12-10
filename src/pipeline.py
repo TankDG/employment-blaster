@@ -11,7 +11,6 @@ from .profile import load_config
 
 from .build_workbook import build
 from .build_cv import CVBuilder
-from . import sheet_sync
 from .clay_brief import ClayBrief
 from .company_about import AboutFetcher
 from .contacts import ContactLoader
@@ -1229,28 +1228,7 @@ class Pipeline:
     def write_workbook(self, out_path: str | Path | None = None, build: bool = True) -> Path:
         if self.jobs and build:
             self.build_cvs()
-        out = self._write_workbook_file(out_path)
-        self._sync_sheet_async()
-        return out
-
-    def _sync_sheet_async(self) -> None:
-        """Push to the Google Sheet without blocking the stage. A slow or
-        failing Google endpoint must never freeze the app.
-        A file named .sheet_paused in the app folder holds every push back."""
-        import threading, copy
-        if (Path(__file__).resolve().parent.parent / ".sheet_paused").exists():
-            print("  sheet sync paused (.sheet_paused): the sheet was not touched")
-            return
-        jobs, contacts = list(self.jobs), list(self.contacts)
-        companies = dict(self.companies)
-        cv_dir = self.paths["cv_dir"]
-        pattern = self.settings["candidate"]["cv_filename_pattern"]
-        def work():
-            try:
-                print("  " + sheet_sync.push(jobs, contacts, companies, cv_dir, pattern))
-            except Exception as exc:
-                print(f"  sheet sync failed: {exc}")
-        threading.Thread(target=work, daemon=True).start()
+        return self._write_workbook_file(out_path)
 
     def _write_workbook_file(self, out_path: str | Path | None = None) -> Path:
         return build(

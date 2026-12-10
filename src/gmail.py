@@ -1,15 +1,19 @@
-"""Gmail from the app, over IMAP with an app password. Never sends.
+"""Gmail from the app, with an app password.
 
-What it does:
-  * creates drafts (text, signature with picture, CV attached) in the
-    user's Drafts, filed under the label "Jobs/<Company>"
-  * sees which drafts were sent, who replied and which addresses bounced
+Reading and drafts go over IMAP (imap.gmail.com), sending over SMTP
+(smtp.gmail.com). What it does:
+  * sends the emails the person ticked in the app and confirmed (text,
+    signature with picture, CV attached); the daily limit is enforced by
+    the caller
+  * or creates them as drafts in the user's Drafts instead
+  * files everything under the label "Jobs/<Company>"
+  * sees which emails were sent, who replied and which addresses bounced
   * spots mail that looks like a rejection, for the user to confirm
   * moves a rejected company's mail to "Jobs Rejected/<Company>"
 
 Needs GMAIL_ADDRESS and GMAIL_APP_PASSWORD in .env (a 16-character app
 password from myaccount.google.com/apppasswords; 2-Step Verification must
-be on). Sending stays with the person: they open the draft and press Send.
+be on).
 """
 
 from __future__ import annotations
@@ -186,11 +190,10 @@ class Gmail:
         self._labels.discard(mutf7(old))
         return len(uids)
 
-    # ------------------------------------------------------------ drafts
+    # ----------------------------------------------------------- message
 
-    def create_draft(self, to: str, subject: str, text: str, html_body: str,
-                     attachment: Path | None = None, picture: Path | None = None,
-                     label: str = "") -> str:
+    def build(self, to: str, subject: str, text: str, html_body: str,
+              attachment: Path | None = None, picture: Path | None = None) -> EmailMessage:
         msg = EmailMessage()
         msg["From"] = self.address
         msg["To"] = to
@@ -203,6 +206,33 @@ class Gmail:
             msg.get_payload()[1].add_related(picture.read_bytes(), "image", "jpeg", cid="<sig>", filename="signature.jpg")
         if attachment and attachment.is_file():
             msg.add_attachment(attachment.read_bytes(), maintype="application", subtype="pdf", filename=attachment.name)
+        return msg
+
+    # -------------------------------------------------------------- send
+
+    def send(self, to: str, subject: str, text: str, html_body: str,
+             attachment: Path | None = None, picture: Path | None = None, smtp_factory=None) -> str:
+        """Send one email from the user's Gmail (SMTP, same app password).
+        Gmail keeps its own copy in Sent. Only ever called for rows the
+        person ticked and confirmed in the app."""
+        import smtplib
+        msg = self.build(to, subject, text, html_body, attachment, picture)
+        make = smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60))
+        with make() as smtp:
+            try:
+                smtp.login(self.address, self.password)
+            except smtplib.SMTPAuthenticationError as exc:
+                raise RuntimeError("Gmail refused the login for sending. Check the app password in Setup. "
+                                   f"Gmail said: {exc.smtp_error!r}") from None
+            smtp.send_message(msg)
+        return msg["Message-ID"]
+
+    # ------------------------------------------------------------ drafts
+
+    def create_draft(self, to: str, subject: str, text: str, html_body: str,
+                     attachment: Path | None = None, picture: Path | None = None,
+                     label: str = "") -> str:
+        msg = self.build(to, subject, text, html_body, attachment, picture)
         typ, data = self.imap.append(self.folders["drafts"], "(\\Draft)", imaplib.Time2Internaldate(time.time()),
                                      msg.as_bytes())
         if typ != "OK":

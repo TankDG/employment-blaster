@@ -62,6 +62,45 @@ def deliver_browser_answer(key: str, payload: dict) -> None:
         ev.set()
 
 
+# ---- quiet lookups -------------------------------------------------------
+# The Chrome extension asks the app for the next page to read and opens it
+# itself as a background tab, so nothing jumps in front of what the person
+# is doing. If the extension has not asked recently (not installed, Chrome
+# closed), the page is opened the plain way instead.
+import queue as _queue
+import time as _time
+
+LOOKUP_QUEUE: "_queue.Queue[str]" = _queue.Queue()
+EXTENSION_SEEN = [0.0]
+
+
+def next_lookup(timeout: float = 20.0) -> str:
+    """Called by the extension (through the app): the next page to open, or ""."""
+    EXTENSION_SEEN[0] = _time.time()
+    try:
+        url = LOOKUP_QUEUE.get(timeout=timeout)
+    except _queue.Empty:
+        url = ""
+    EXTENSION_SEEN[0] = _time.time()
+    return url
+
+
+def open_quietly(url: str) -> str:
+    """Hand the page to the extension when it is listening; otherwise open
+    it in Chrome without bringing Chrome to the front. Returns how."""
+    import subprocess, sys
+    if _time.time() - EXTENSION_SEEN[0] < 75:
+        LOOKUP_QUEUE.put(url)
+        return "background tab"
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", "-g", "-a", "Google Chrome", url])
+    else:
+        import webbrowser
+        webbrowser.open(url)
+    return "new tab"
+
+
+
 class Enricher:
     """Email format discovery and address checks.
 
@@ -517,15 +556,11 @@ class Enricher:
             BROWSER_EVENTS[key] = ev
             BROWSER_ANSWERS.pop(key, None)
             try:
-                if sys.platform == "darwin":
-                    subprocess.Popen(["open", "-g", "-a", "Google Chrome", url])
-                else:
-                    import webbrowser
-                    webbrowser.open(url)
+                how = open_quietly(url)
             except Exception as exc:
                 print(f"    chrome: could not open the tab ({exc})")
                 return "", ""
-            print(f"    chrome: Google search opened for {name}, waiting for the reader")
+            print(f"    chrome: Google search for {name} in a {how}, waiting for the reader")
             got = ev.wait(wait)
             BROWSER_EVENTS.pop(key, None)
             ans = BROWSER_ANSWERS.pop(key, None)
@@ -563,11 +598,7 @@ class Enricher:
             BROWSER_EVENTS[key] = ev
             BROWSER_ANSWERS.pop(key, None)
             try:
-                if sys.platform == "darwin":
-                    subprocess.Popen(["open", "-g", "-a", "Google Chrome", url])
-                else:
-                    import webbrowser
-                    webbrowser.open(url)
+                open_quietly(url)
             except Exception:
                 return {}
             ev.wait(wait)

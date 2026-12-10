@@ -3,8 +3,8 @@
 Built from the profile (candidate.name, title, home_city, phone, linkedin,
 github, portfolio) and config/signature.jpg. Used for the preview in the
 setup page, written to workspace/signature.html (paste it into Gmail's
-signature box if you send by hand), and sent to the optional Google Sheet
-so its drafts carry it.
+signature box if you send by hand), and added to every Gmail draft the app
+creates.
 """
 
 from __future__ import annotations
