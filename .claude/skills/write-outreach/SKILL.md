@@ -17,5 +17,7 @@ description: Write the personal emails and LinkedIn notes waiting in Employment 
 4. Tell the user how many were written and show two, so they can correct
    the tone. If they do, save the correction in `outreach.voice` or
    `outreach.rules` with `update_profile` before writing more.
-5. Offer `gmail_create_drafts` when everything is written. Call it only if
-   the user says yes.
+5. Tell the user the emails are now in the app under Outreach, where they
+   tick the ones they want and press Send (the app sends at most 20 a day).
+   You cannot send for them. If they prefer drafts in Gmail, offer
+   `gmail_create_drafts` and call it only if they say yes.
