@@ -1235,7 +1235,13 @@ def _on_start() -> None:
     """Once, a few seconds after the app is up: open the assistant, look in
     Gmail for what changed, and let Claude read the threads if it can."""
     import shutil, subprocess, time
-    time.sleep(3)
+    time.sleep(1.5)
+    if os.environ.get("EB_OPEN_BROWSER"):
+        try:
+            webbrowser.open(f"http://127.0.0.1:{_port()}")
+        except Exception:
+            pass
+    time.sleep(1.5)
     try:
         cfg = load_config(ROOT / "config", "settings").get("assistant") or {}
     except Exception:
@@ -1289,6 +1295,7 @@ def restart():
     if STATE["running"]:
         return jsonify({"error": "a stage is running"}), 409
     log("Restarting to load the latest code…")
+    os.environ.pop("EB_OPEN_BROWSER", None)   # the open page reloads itself
     import os, subprocess
 
     def go():

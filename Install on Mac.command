@@ -45,23 +45,22 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/icon.icns" 2>/dev/null
 
+PORT=8731; [ -f .port ] && PORT="$(tr -dc 0-9 < .port)"; [ -n "$PORT" ] || PORT=8731
 cat > "$APP/Contents/MacOS/launch" <<LAUNCH
 #!/bin/bash
-# Starts Employment Blaster in the background and opens it in the browser.
+# Starts Employment Blaster in the background. The app opens its own page in
+# the browser once it is up, so this script can finish straight away.
+# The folder and port are written in at install time: macOS does not always
+# let a Desktop icon read files in your folders.
 DIR="$DIR"
-cd "\$DIR" || { osascript -e 'display alert "Employment Blaster" message "The folder was moved or deleted. Run Install on Mac again from its new place."'; exit 1; }
-PORT=8731; [ -f .port ] && PORT="\$(tr -dc 0-9 < .port)"
-export EB_PORT="\$PORT"
-# already running: just show it
-if curl -s -o /dev/null "http://127.0.0.1:\$PORT/api/status" 2>/dev/null; then open "http://127.0.0.1:\$PORT"; exit 0; fi
-./.venv/bin/pip install --quiet -r requirements.txt >> .app.log 2>&1
-nohup ./.venv/bin/python app.py >> .app.log 2>&1 &
-for i in \$(seq 1 60); do
-  sleep 0.5
-  if curl -s -o /dev/null "http://127.0.0.1:\$PORT/api/status" 2>/dev/null; then open "http://127.0.0.1:\$PORT"; exit 0; fi
-done
-osascript -e 'display alert "Employment Blaster could not start" message "Open the file .app.log in the app folder to see why."'
-exit 1
+PORT=$PORT
+if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:\$PORT/api/status" 2>/dev/null; then
+  open "http://127.0.0.1:\$PORT"      # already running: just show it
+  exit 0
+fi
+cd "\$DIR" 2>/dev/null || { osascript -e 'display alert "Employment Blaster" message "The app folder was moved or deleted. Run Install on Mac again from its new place."'; exit 1; }
+EB_PORT="\$PORT" EB_OPEN_BROWSER=1 nohup "\$DIR/.venv/bin/python" "\$DIR/app.py" >> "\$DIR/.app.log" 2>&1 &
+exit 0
 LAUNCH
 chmod +x "$APP/Contents/MacOS/launch"
 touch "$APP"
