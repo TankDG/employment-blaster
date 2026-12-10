@@ -87,7 +87,7 @@ search:
   domain_engines: ["bing", "google"]
   # Engines for the RocketReach email-format lookup. Google indexes every
   # RocketReach company page but only answers real browsers, so the app
-  # uses Bing and DuckDuckGo; when they have nothing, the sheet and the
+  # uses Bing and DuckDuckGo; when they have nothing, the
   # Edit box carry a Google link to check by hand.
   format_engines: ["bing", "duckduckgo"]
   # Last fallback for the format: the Google search in your own Chrome,
@@ -170,3 +170,9 @@ assistant:
   # If the Claude Code command line tool is installed, also let Claude read
   # the email threads on start and update each application's stage.
   claude_check_on_start: true
+
+outreach:
+  # The most emails the app sends in one day. Keeps your address out of
+  # spam filters. Emails you send yourself from Gmail count too once the
+  # app has seen them.
+  daily_limit: 20
