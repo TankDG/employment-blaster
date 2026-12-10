@@ -1,0 +1,112 @@
+# ============================================================
+# YOUR PROFILE (example with a made-up person)
+#
+# The one file you fill in. Copy to profile.yaml and edit, use the
+# setup page of the app, or open this folder in Claude and say
+# "set me up": Claude asks the questions and writes this file for you.
+# ============================================================
+
+candidate:
+  name: "Alex Example"
+  title: "Product Manager"       # the line under your name in the email signature
+  email: "alex@example.com"
+  phone: "+00 000 000000"
+  linkedin: "https://www.linkedin.com/in/alex-example/"
+  github: ""                     # shown in the signature when filled
+  portfolio: ""                  # same
+  home_city: "Madrid"            # where you live: used for "meet in person"
+  cv_file: "workspace/my_cv.pdf" # your current CV, the source for cv_blocks.yaml
+
+# Up to 5. Jobs must be in one of these, or remote in a region below.
+cities:
+  - {city: "Madrid", country: "Spain"}
+  - {city: "Berlin", country: "Germany"}
+
+remote:
+  accept: true
+  regions: ["europe", "emea", "eu"]
+
+# Up to 5. `titles` are patterns matched against job titles; Claude
+# writes the synonyms for you. `departments` and `contact_titles` say
+# who to reach at the company for that role.
+roles:
+  - id: product_manager
+    name: "Product Manager"
+    weight: 1.0
+    titles:
+      - "product manager"
+      - "product owner"
+      - "associate product manager"
+      - "\\bapm\\b"
+    departments: [product]
+    contact_titles: ["Head of Product", "VP Product", "CPO", "Director of Product", "Product Lead"]
+
+# Words in the posting that make a job a better fit (3, 2 and 1 points).
+keywords:
+  strong: ["user research", "discovery", "roadmap"]
+  medium: ["\\bsql\\b", "a/b test", "onboarding", "\\bb2b\\b"]
+  weak:   ["\\bsaas\\b", "analytics", "cross.?functional"]
+
+experience:
+  max_years_required: 3          # drop postings that ask for more years than this
+  exclude_senior_titles: true    # staff, principal, director, VP, head of, senior
+  accept_internships: true
+  accept_working_student: false
+
+# Codes: en de fr es it pt nl pl sv da. A posting that requires a
+# language of one of your countries that is not listed here is dropped.
+languages:
+  speaks: [es, en]
+
+exclude:
+  title_patterns: []             # e.g. "account executive"
+  body_patterns: []              # e.g. "cold calling"
+  companies: []                  # never shown, never contacted
+
+# Companies you already applied to: never dropped for the language rule.
+language_exempt_companies: []
+
+outreach:
+  # Write to people in their own language when you speak it (a contact
+  # in Germany gets German if "de" is in languages.speaks).
+  write_in_local_language: true
+
+  # The only facts the AI may use about you. Taken from your CV.
+  facts: |
+    Alex Example. Spanish, lives in Madrid. Three years in B2B software.
+    Acme Software (2024 to present), Associate Product Manager: 40 customer
+    interviews, activation from 31% to 44%, built the weekly product dashboard.
+    Education: B.Sc. Economics, Example University.
+    Languages: Spanish native, English fluent. No German.
+
+  # How it should sound. Leave empty for the default voice.
+  voice: ""
+  # Extra rules (opening line you always use, things never to say...).
+  rules: ""
+
+  # Templates for contacts outside the top six, and for everyone when
+  # no AI key is set. Placeholders: {first_name} {company} {role} {your_name}
+  email_subject: "{role} at {company}"
+  email_template: |
+    Hi {first_name},
+
+    My name is {your_name}. I recently applied for the {role} role at {company} and wanted to introduce myself directly.
+
+    My CV is attached. I would be glad to schedule a call to learn more about {company}.
+  linkedin_note: "Hi {first_name}, I recently applied for the {role} role at {company} and would be glad to connect."
+  linkedin_message: ""
+
+  # Same four fields per language code, used when write_in_local_language applies.
+  translations:
+    es:
+      email_subject: "{role} en {company}"
+      email_template: |
+        Hola {first_name},
+
+        Me llamo {your_name}. Hace poco envié mi candidatura para el puesto de {role} en {company} y quería presentarme directamente.
+
+        Adjunto mi CV. Me encantaría agendar una llamada para conocer mejor {company}.
+      linkedin_note: "Hola {first_name}, hace poco envié mi candidatura para {role} en {company}. Me encantaría conectar."
+
+  # Emails you wrote and liked, as anchors for the AI: [{context, subject, body, linkedin_note}]
+  examples: []

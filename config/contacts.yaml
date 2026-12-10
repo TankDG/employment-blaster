@@ -1,0 +1,137 @@
+# ============================================================
+# CONTACT RANKING
+#
+# Every contact from the Clay export gets a score. The top N per
+# company get an email and a LinkedIn note. Three groups always
+# count: founders, the people who hire, and the managers of the
+# department the job sits in.
+# ============================================================
+
+selection:
+  max_emails_per_company: 6     # hard cap, never exceeded
+  min_score: 40                 # below this nobody is contacted
+  always_include_one_hiring_person: true   # a recruiter gets a slot if any qualified
+
+# ------------------------------------------------------------ groups
+# Base points by what the person is. Groups are checked in this order
+# and the first match wins, so a "Lead Talent Acquisition" is hiring,
+# not a department manager.
+groups:
+
+  founder:
+    points: 100
+    patterns:
+      - "founder(?!'?s?\\s*associate)"
+      - "co.?founder"
+      - "\\bceo\\b"
+      - "chief executive"
+      - "managing director"
+      - "geschäftsführer"
+
+  c_level:
+    points: 70
+    patterns:
+      - "\\b(coo|cto|cmo|cro|cpo|cfo)\\b"
+      - "chief (operating|technology|marketing|revenue|growth|commercial|product) officer"
+
+  hiring:
+    points: 60
+    patterns:
+      - "talent"
+      - "recruit"
+      - "head of people"
+      - "people operations"
+      - "people partner"
+      - "\\bhr\\b"
+      - "hiring"
+  department_head:                  # only scores fully when the department matches
+    points: 90
+    patterns:
+      - "head of"
+      - "\\bvp\\b"
+      - "vice president"
+      - "director"
+      - "\\bgrowth director\\b"
+
+  department_manager:               # only scores fully when the department matches
+    points: 75
+    patterns:
+      - "\\blead\\b"
+      - "\\bmanager\\b"
+      - "\\bprincipal\\b"
+      - "\\bsenior\\b"
+
+
+  chief_of_staff:
+    points: 50
+    patterns:
+      - "chief of staff"
+      - "founder'?s?\\s*associate"
+      - "founding associate"
+      - "entrepreneur in residence"
+
+# ------------------------------------------------------------ department
+# The job's department is read from its cluster and its title. A
+# department head or manager outside that department scores much lower.
+department_keywords: {}   # filled from profile.roles[].departments
+
+# Words in a job title that are not a department
+title_noise: [lead, manager, senior, junior, head, of, the, a, remote, m/f/d, m/w/d, f/m/x, "(m/w/d)", "(m/f/d)", intern, working, student, director, vp]
+
+department_modifiers:
+  in_department: 0        # full points
+  # Each job-title word that also appears in the contact's title, e.g.
+  # "Growth Lead" vs "Strategic Growth Lead" = 2 words = +10
+  per_shared_title_word: 5
+  hiring_mentions_department: 20   # "Talent Acquisition: Growth" for a growth role
+  outside_department_head: -50
+  outside_department_manager: -60
+
+# ------------------------------------------------------------ location
+location:
+  preferred: []   # filled from your cities and countries
+  in_preferred: 15
+  elsewhere: -30
+  unknown: 0
+
+# ------------------------------------------------------------ skip
+# Not decision makers here: contractors, agency recruiters, people whose
+# title names another company, interns.
+skip_title_patterns:
+  - "\\(via "
+  - "\\bvia\\b.{0,25}(talentful|agency|flx)"
+  - "@\\s*\\w"
+  - "\\[acquired"
+  - "\\bformer\\b"
+  - "\\bex-"
+  - "\\bintern\\b"
+  - "working student"
+  - "werkstudent"
+
+# Plain-text titles to paste into Clay.
+clay_search_titles:
+  # Leadership and hiring, right for any role. The heads of your own
+  # departments are added from profile.roles[].contact_titles.
+  - "Founder"
+  - "Co-Founder"
+  - "CEO"
+  - "Managing Director"
+  - "CTO"
+  - "COO"
+  - "Chief of Staff"
+  - "Head of People"
+  - "Head of Talent"
+  - "Talent Acquisition"
+  - "Recruiter"
+
+# Expected columns in the contacts CSV. Matching is case-insensitive
+# and ignores spaces and underscores.
+csv_column_aliases:
+  first_name: ["first name", "firstname", "first", "given name"]
+  last_name:  ["last name", "lastname", "last", "surname", "family name"]
+  full_name:  ["name", "full name", "fullname", "contact"]
+  title:      ["title", "job title", "position", "role", "headline", "experiences"]
+  company:    ["company", "company name", "organization", "employer", "account"]
+  linkedin:   ["linkedin", "linkedin url", "linkedin profile", "linkedin profile url", "profile url", "person linkedin url", "profile"]
+  email:      ["email", "email address", "work email"]
+  location:   ["location", "city", "country"]

@@ -1,0 +1,75 @@
+# ============================================================
+# CV BLOCK LIBRARY (example with a made-up person)
+#
+# Copy to cv_blocks.yaml, or let Claude write it from your CV during
+# setup. Every line must be true: the generator never invents content.
+# It picks one variant per company (the role the job matched), reorders
+# the bullets and moves the tools the posting mentions to the front.
+#
+# The variant names under `profile` and `experience_variants` must be
+# the ids of your roles in profile.yaml, plus "base".
+# ============================================================
+
+header:
+  name: "ALEX EXAMPLE"
+  email: "alex@example.com"
+  phone: "+00 000 000000"
+  linkedin: "linkedin.com/in/alex-example"
+  github: ""
+  footer: ""
+
+dates: {}
+
+profile:
+  base: >
+    Product-minded operator with three years in B2B software. I have run
+    onboarding, built reporting and shipped small internal tools.
+  product_manager: >
+    Product manager with three years in B2B software. I run discovery,
+    write specs engineers like, and measure what ships.
+
+experience:
+  - id: acme
+    company: "Acme Software"
+    title: "Associate Product Manager"
+    location: "Madrid, Spain"
+    start: "Jan 2024"
+    end: "Present"
+    bullets:
+      discovery: >
+        Ran 40 customer interviews and turned them into the roadmap for the
+        onboarding flow, lifting activation from 31% to 44%.
+      reporting: >
+        Built the weekly product dashboard used by the leadership team.
+    stack: [SQL, Figma, Amplitude, Jira]
+  - id: first_job
+    company: "Beta Consulting"
+    title: "Analyst"
+    location: "Madrid, Spain"
+    start: "Sep 2022"
+    end: "Dec 2023"
+    one_line: true
+    bullets: {}
+    stack: []
+
+# Which bullets each variant shows, in order.
+experience_variants:
+  base:
+    acme: [discovery, reporting]
+  product_manager:
+    acme: [discovery, reporting]
+
+education:
+  - school: "Example University"
+    degree: "B.Sc. Economics"
+    location: "Madrid, Spain"
+    start: "Sep 2018"
+    end: "Jun 2022"
+
+projects: []
+
+skills:
+  languages: "Spanish (Native), English (Fluent)"
+  technical: [SQL, Figma, Amplitude, Jira, Excel]
+  aliases:
+    analytics: "Amplitude"

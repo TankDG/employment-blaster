@@ -1,0 +1,33 @@
+# ============================================================
+# OUTREACH TEMPLATES (generic defaults)
+#
+# Used for every contact outside the top six at a company, and for
+# everyone when no ANTHROPIC_API_KEY is set. Replaced by
+# profile.outreach (email_subject, email_template, linkedin_note,
+# linkedin_message, and translations per language).
+# Placeholders: {first_name} {company} {role} {your_name}
+# ============================================================
+
+email:
+  subject: "{role} at {company}"
+  body: |
+    Hi {first_name},
+
+    My name is {your_name}. I recently applied for the {role} role at {company} and wanted to introduce myself directly.
+
+    My CV is attached. I would be glad to schedule a call to learn more about {company} and walk you through my experience.
+
+# LinkedIn connection request note. Hard limit 200 characters.
+linkedin_note: "Hi {first_name}, I recently applied for the {role} role at {company} and would be glad to connect."
+
+# Longer LinkedIn message, for people already connected.
+linkedin_message: |
+  Hi {first_name}, how is your week going?
+
+  I recently applied for the {role} position at {company}, and I wanted to get in touch with you directly.
+
+  Best, {your_name}
+
+labels:
+  top: "Top 6"
+  other: "Other"

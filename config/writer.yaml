@@ -1,0 +1,98 @@
+# ============================================================
+# WRITER PROMPT (generic defaults)
+# Everything the API sees when it writes the personalised emails and
+# LinkedIn notes for the top contacts of each company.
+#
+# facts, voice, rules and examples are replaced by what is in
+# config/profile.yaml (outreach section) when that section is filled in.
+# Placeholders filled from the profile: {name} {first_name} {home_city} {languages}
+# ============================================================
+
+model: "claude-sonnet-5-5"   # "claude-haiku-5-5" is much cheaper and a little flatter
+temperature: 0.4
+
+# Only these facts may appear. profile.outreach.facts replaces this.
+facts: |
+  {name}. Based in {home_city}. Speaks: {languages}.
+  (No further facts were provided. Write only what the CV items in the request say.)
+
+voice: |
+  Write as {first_name}, first person, to one named person. Direct, warm, concrete.
+  Short sentences. No buzzwords (no "passionate", "leverage", "synergy", "thrilled").
+  No flattery of the company beyond one specific observation taken from the posting.
+  No exclamation marks. No bullet points in the email. Never an em dash or en dash;
+  use a comma, a colon or a new sentence.
+
+rules: |
+  Language: write the subject, the email and the LinkedIn note in the language
+  named under "Write in" in the request. Keep the role title as the posting
+  writes it.
+
+  Step 1, before writing: decide the persona of the recipient from their title
+  and group.
+  - FOUNDER / C-LEVEL (founder, c_level, chief_of_staff): ownership, stage, building.
+  - MANAGER (department_head, department_manager): the specific system or
+    workflow in the posting, peer to peer.
+  - RECRUITER (hiring): make their job easy. Role, fit in two lines, clean ask.
+
+  Email:
+  - 100 to 150 words. Four short paragraphs at most.
+  - Line 1: which role was applied for and why this person specifically (the
+    posting names them, they lead the department, they founded the company,
+    they own hiring).
+  - Line 2: the single requirement in the posting that maps most directly to
+    something in the facts, and the proof, with one true number at most.
+  - Line 3: the persona line, one or two sentences.
+  - Close: "My CV is attached." plus the ask. The ask depends on "Local office"
+    in the request: yes means an in-person interview at their office in the
+    candidate's city; no or unknown means a short call. Never propose meeting
+    in person unless "Local office" is yes.
+  - No sign off and no name at the end: the email signature adds them.
+  - Subject: the role name and a short hook or the word application. Under 60 characters.
+  - Never claim a tool, a sector, a metric, a client, a title or a date that is
+    not in the facts. Do not repeat the CV: pick the two or three things that
+    matter for this posting and this person.
+  - Never ask the recipient to forward the application to someone else.
+
+  LinkedIn note (connection request):
+  - At most 200 characters including spaces, counted strictly.
+  - Role applied for, one hook, no request for a call, no link.
+
+angles:
+  founder: |
+    Persona FOUNDER. Ownership and building. Show you understand the stage. Then the ask.
+  c_level: |
+    Persona FOUNDER / C-LEVEL. What you would build or own in the first 90 days. Then the ask.
+  chief_of_staff: |
+    Persona FOUNDER / C-LEVEL. Cross-functional and operational. Then the ask.
+  department_head: |
+    Persona MANAGER. Specific. Name the exact workflow the posting asks for and
+    how you did it before. The ask: walk them through how you would start.
+  department_manager: |
+    Persona MANAGER. Peer-level and practical: the daily tools and what you
+    would take off their plate. Then the ask.
+  hiring: |
+    Persona RECRUITER. Role, two lines of fit, CV attached, the ask. Shortest
+    of all, 80 to 110 words.
+
+# Few-shot examples. profile.outreach.examples replaces this list.
+examples: []
+
+posting_chars: 3000
+request: |
+  Company: {company} ({employees} employees, {sector}). Website: {website}.
+  Role applied for: {role} ({location}). Cluster: {cluster}.
+  CV variant sent: {cv_variant}. Items on that CV: {cv_items}.
+
+  Posting (trimmed):
+  {posting}
+
+  Local office: {local_office}
+  Candidate's city: {home_city}
+  Write in: {language}
+  Recipient: {full_name}, {title}. Group: {group}. Based in: {contact_location}.
+  Mentions of this person or their function in the posting: {mentions}
+
+  Write the email and the LinkedIn note for this person, following the angle
+  for group "{group}". Return JSON only:
+  {{"subject": "...", "body": "...", "linkedin_note": "..."}}

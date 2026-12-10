@@ -1,0 +1,24 @@
+# ============================================================
+# ROLES AND SCORING (generic defaults)
+#
+# clusters and the keyword bands come from config/profile.yaml
+# (roles and keywords). Only the thresholds are set here.
+# A posting passes if its title matches one of your roles AND clears
+# title_match_min_score, or clears no_title_match_min_score on the
+# description alone.
+# ============================================================
+clusters: {}
+scoring:
+  strong: 3
+  medium: 2
+  weak: 1
+  strong_patterns: []
+  medium_patterns: []
+  weak_patterns:
+  - cross.?functional
+  - early.?stage
+  - \bstartup\b
+thresholds:
+  title_match_min_score: 2
+  no_title_match_min_score: 8
+  pasted_job_always_included: true

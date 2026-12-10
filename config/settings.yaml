@@ -1,0 +1,172 @@
+# ============================================================
+# RUNTIME SETTINGS
+# Technical defaults. Everything personal lives in profile.yaml.
+# ============================================================
+
+paths:
+  # Where everything lands, relative to the project folder. Absolute paths work too.
+  output_dir: "workspace"
+  cv_dir: "workspace/CVs"
+  workbook: "workspace/outreach.xlsx"
+  cache_dir: "workspace/.cache"
+  seed_csv: "data/companies_seed.csv"
+
+# Filled from config/profile.yaml at load time. Do not edit here.
+candidate:
+  name: ""
+  email: ""
+  phone: ""
+  linkedin: ""
+  cv_filename_pattern: "{company}/CV_{company_slug}.pdf"
+
+pacing:
+  # Deliberately slow. Nothing here is time-critical and every
+  # source is a public page we would rather not get blocked from.
+  min_delay_seconds: 2.0
+  max_delay_seconds: 5.0
+  cooldown_every_n_requests: 25
+  cooldown_seconds: [20, 40]
+  max_retries: 3
+  backoff_seconds: 45         # after a rate-limit / captcha signal
+  # Stages with another route (LinkedIn, search) fail fast instead
+  # of waiting: they pass retries=1, backoff=0 per call.
+  request_timeout: 25
+
+concurrency:
+  # Job fetching is polite and single-threaded by default.
+  # The thread pools are only for the search-resolver stage.
+  job_fetch_workers: 1
+  resolver_workers: 8
+  # Companies looked up at the same time (website + email format). Each
+  # worker uses its own proxy IP for LinkedIn; direct calls share one pace gate.
+  enrich_workers: 6
+
+proxy:
+  # On for the search stage only. The ATS and aggregator routes never
+  # need it. Credentials live in .env, never in this file.
+  enabled: true
+  # Host and port of your rotating residential proxy. Leave as is and the
+  # app goes direct when no credentials are in .env.
+  host: "proxy.smartproxy.net:3120"
+  user_env: "SMARTPROXY_USER"
+  pass_env: "SMARTPROXY_PASS"
+  # Stages that route through the proxy.
+  #   linkedin_guest  the main path: LinkedIn job links you paste. It
+  #                   rate-limits hard from one IP, and a fresh exit IP
+  #                   is what gets past that.
+  #   search          DuckDuckGo / Bing / Google, 120 to 270 queries a run.
+  # ATS and aggregator routes go direct: they never block.
+  # Search engines, Wayback and the domain guess go direct, from the
+  # laptop's own IP: residential IPs are what
+  # those sites challenge. Set search.proxy below to change that.
+  use_for: ["linkedin_guest"]
+  # On a 429 or a challenge, take a new exit IP and retry straight away
+  # rather than sleeping. Set false to go back to waiting.
+  rotate_on_block: true
+  # Leave false when your pool already gives a new IP per connection.
+  session_token_in_username: false
+  # Spend control: stop using the proxy after this many requests in a run,
+  # then fall back to direct with longer backoffs. 0 means no cap.
+  max_proxied_requests: 0
+
+enrichment:
+  # LinkedIn About page: how many blocked or walled answers (each from a
+  # new IP) before the company moves to the direct fallbacks.
+  linkedin_wall_attempts: 6
+  # Website discovery: LinkedIn About page, then "<name> official website"
+  # on Bing / Google with every result opened and the first site that links
+  # back to the company's own LinkedIn page confirmed, then Wayback. The
+  # <name>.<tld> guess is off; set true to allow it (backlink required).
+  allow_guess: false
+
+search:
+  # Tried in order. The chain is a fallback chain: if one
+  # engine challenges, the next is tried before any backoff is taken.
+  engines: ["bing", "duckduckgo", "google"]
+  # Engines for finding a company website (DuckDuckGo challenges too often there).
+  domain_engines: ["bing", "google"]
+  # Engines for the RocketReach email-format lookup. Google indexes every
+  # RocketReach company page but only answers real browsers, so the app
+  # uses Bing and DuckDuckGo; when they have nothing, the sheet and the
+  # Edit box carry a Google link to check by hand.
+  format_engines: ["bing", "duckduckgo"]
+  # Last fallback for the format: the Google search in your own Chrome,
+  # read by the Berlin Jobs extension (chrome_extension/ folder). One tab at
+  # a time, closed by itself; if Google asks for a check the tab stays open.
+  browser_fallback: true
+  browser_wait_seconds: 40
+  # Route searches through the proxy instead of direct.
+  proxy: false
+  # Blocks are expected. These only apply to the search stage.
+  backoff_seconds: 180
+  max_blocks_before_skip: 3
+
+sources:
+  # Aggregators, in the order they are tried. All public HTML.
+  startupmap:
+    enabled: true
+    only_for_city: "Berlin"
+    jobs_url: "https://startupmap.one/jobs/berlin"
+    company_url_template: "https://startupmap.one/startup/{slug}"
+  jobdrop:
+    enabled: true
+    only_for_city: "Berlin"
+    startups_url: "https://jobdropberlin.com/startups"
+    company_url_template: "https://jobdropberlin.com/startups/{slug}"
+  pegel:
+    enabled: true
+    only_for_city: "Berlin"
+    ai_jobs_url: "https://pegel.berlin/berlin-ai-startup-jobs"
+  linkedin_guest:
+    enabled: true
+    search_url: "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
+    posting_url: "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}"
+  ats:
+    # Public ATS boards, preferred for full descriptions. Zero blocking risk.
+    greenhouse: "https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true"
+    lever: "https://api.lever.co/v0/postings/{token}?mode=json"
+    ashby: "https://api.ashbyhq.com/posting-api/job-board/{token}?includeCompensation=true"
+    personio: "https://{token}.jobs.personio.de/xml"
+    recruitee: "https://{token}.recruitee.com/api/offers/"
+    workable: "https://apply.workable.com/api/v1/widget/accounts/{token}?details=true"
+
+email:
+  from_address: ""   # filled from the profile
+  verify_before_send: true
+  verification: "smtp_handshake"   # smtp_handshake | mx_only | none
+  linkedin_note_max_chars: 200
+  one_email_per_company: true
+
+user_agents:
+  - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+  - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15"
+  - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+  - "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+
+clay:
+  # People at each company through Clay's public API (CLAY_API_KEY in .env).
+  # Titles come from contacts.yaml (clay_search_titles). Free plans return
+  # at most 50 results per request; the ranking never needs more.
+  results_per_company: 50
+  timeout: 60
+  # Clay function that returns a person's real work email (built at
+  # app.clay.com/functions, API access on). Paste its t_... id here. Used to
+  # learn a company's email format from one real address, never guessed.
+  email_function_id: ""
+  # Companies already contacted: their addresses are never changed by the Clay check.
+  email_check_skip: []
+
+# ------------------------------------------------------------ tracking
+# The steps an application goes through, in order. Add your own between
+# "Replied" and "Offer" if a company has more rounds. "Rejected" stays last.
+stages: ["Found", "Applied", "Contacted", "Replied", "Interview", "Business case", "Final round", "Offer", "Rejected"]
+
+assistant:
+  # Opened next to the app when it starts: "claude", "chatgpt" or "none".
+  open_on_start: "claude"
+  # On start, look in Gmail for sent mail, replies, rejections and
+  # interview invitations, and list what changed under Notifications.
+  check_on_start: true
+  # If the Claude Code command line tool is installed, also let Claude read
+  # the email threads on start and update each application's stage.
+  claude_check_on_start: true

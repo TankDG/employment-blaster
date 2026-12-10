@@ -1,0 +1,162 @@
+# ============================================================
+# ROLE CATALOG
+#
+# The menu of roles in the setup page. Picking a role fills in, on its
+# own: the department, the job title patterns it is matched with, and
+# the people to contact for it (the department's leaders, plus founders
+# and recruiters which the app always adds).
+#
+# `titles` are lowercase regex patterns matched against job titles.
+# To add a role, copy an entry. Nothing else needs to change.
+# ============================================================
+
+departments:
+  sales:
+    label: "Sales"
+    words: [sales, revenue, commercial]
+    contacts: ["Head of Sales", "VP Sales", "Sales Director", "Chief Revenue Officer", "CRO", "Sales Manager", "Head of Revenue"]
+    roles:
+      - {name: "Sales Development Representative (SDR)", titles: ["sales development", "\\bsdr\\b", "outbound sales", "sales representative"]}
+      - {name: "Business Development Representative (BDR)", titles: ["business development rep", "\\bbdr\\b", "business development associate"]}
+      - {name: "Account Executive", titles: ["account executive", "\\bae\\b", "sales executive", "sales manager"]}
+      - {name: "Account Manager", titles: ["account manager", "key account", "client manager"]}
+      - {name: "Business Development Manager", titles: ["business development", "\\bbizdev\\b", "\\bbd manager\\b", "new business"]}
+      - {name: "Sales Engineer / Solutions Engineer", titles: ["sales engineer", "solutions? engineer", "pre.?sales", "solutions? consultant"]}
+      - {name: "Sales Operations", titles: ["sales operations", "sales ops", "sales strategy"]}
+      - {name: "Partnerships Manager", titles: ["partnerships?", "partner manager", "alliances", "channel manager"]}
+
+  gtm:
+    label: "Go-to-market and revenue operations"
+    words: [gtm, revenue, revops, growth, sales]
+    contacts: ["Head of GTM", "Head of Revenue Operations", "VP Revenue", "Chief Revenue Officer", "Head of Growth", "Head of Sales", "RevOps Lead"]
+    roles:
+      - {name: "GTM Engineer", titles: ["gtm engineer", "go.?to.?market engineer", "growth engineer", "gtm.{0,15}(ai|automation)"]}
+      - {name: "Revenue Operations (RevOps)", titles: ["revenue operations", "\\brevops\\b", "gtm operations", "sales operations"]}
+      - {name: "GTM / Go-to-Market Associate", titles: ["\\bgtm\\b", "go.?to.?market"]}
+      - {name: "Growth Manager", titles: ["growth manager", "growth associate", "growth lead", "head of growth", "growth operations", "\\bgrowth\\b"]}
+
+  marketing:
+    label: "Marketing"
+    words: [marketing, growth, brand, content]
+    contacts: ["Head of Marketing", "VP Marketing", "CMO", "Marketing Director", "Head of Growth", "Head of Brand", "Head of Content"]
+    roles:
+      - {name: "Marketing Manager", titles: ["marketing manager", "marketing associate", "marketing specialist", "marketing generalist"]}
+      - {name: "Growth Marketing Manager", titles: ["growth marketing", "growth marketer", "demand generation", "demand gen"]}
+      - {name: "Performance Marketing Manager", titles: ["performance marketing", "paid (social|media|search)", "\\bppc\\b", "\\bsem\\b"]}
+      - {name: "Content Marketing Manager", titles: ["content market", "content manager", "content strategist", "copywriter", "content lead"]}
+      - {name: "Product Marketing Manager", titles: ["product marketing", "\\bpmm\\b"]}
+      - {name: "SEO Manager", titles: ["\\bseo\\b", "organic growth", "search engine optimi"]}
+      - {name: "Social Media Manager", titles: ["social media", "community manager", "creator (marketing|partnerships)"]}
+      - {name: "Brand Manager", titles: ["brand manager", "brand marketing", "brand lead", "communications manager", "\\bpr manager\\b"]}
+      - {name: "CRM / Lifecycle Marketing Manager", titles: ["\\bcrm\\b", "lifecycle", "retention marketing", "email marketing", "marketing automation"]}
+
+  customer:
+    label: "Customer success and support"
+    words: [customer, success, support, implementation]
+    contacts: ["Head of Customer Success", "VP Customer Success", "Chief Customer Officer", "Head of Support", "Head of Customer Experience", "Customer Success Lead"]
+    roles:
+      - {name: "Customer Success Manager", titles: ["customer success", "\\bcsm\\b", "client success", "customer experience manager"]}
+      - {name: "Customer Support Specialist", titles: ["customer support", "customer service", "support specialist", "support engineer", "technical support"]}
+      - {name: "Implementation / Onboarding Manager", titles: ["implementation", "onboarding (manager|specialist)", "customer onboarding", "deployment (manager|strategist)"]}
+      - {name: "Solutions Consultant", titles: ["solutions? consultant", "solutions? architect", "customer engineer", "forward deployed"]}
+
+  operations:
+    label: "Business, strategy and operations"
+    words: [operations, strategy, business, staff]
+    contacts: ["COO", "Chief of Staff", "Head of Operations", "VP Operations", "Head of Strategy", "Head of Business Operations", "Director of Operations"]
+    roles:
+      - {name: "Founder's Associate", titles: ["founder.?s? associate", "founders'? associate", "entrepreneur in residence", "\\beir\\b", "special projects"]}
+      - {name: "Chief of Staff", titles: ["chief of staff", "\\bcos\\b", "founder.?s? office", "office of the ceo"]}
+      - {name: "Business Operations (BizOps)", titles: ["business operations", "\\bbizops\\b", "biz ops", "strategy (and|&) operations", "strat.?ops"]}
+      - {name: "Operations Manager", titles: ["operations manager", "operations associate", "operations lead", "operations specialist", "ops manager"]}
+      - {name: "Strategy Associate", titles: ["strategy (associate|manager|analyst)", "corporate strategy", "strategic projects", "corporate development"]}
+      - {name: "Business Analyst", titles: ["business analyst", "business intelligence analyst", "commercial analyst"]}
+      - {name: "Project Manager", titles: ["project manager", "program manager", "programme manager", "\\bpmo\\b", "delivery manager"]}
+      - {name: "Management Consultant", titles: ["consultant", "consulting analyst", "strategy consultant"]}
+      - {name: "Supply Chain / Logistics Manager", titles: ["supply chain", "logistics", "procurement", "fulfil+ment"]}
+
+  finance:
+    label: "Finance"
+    words: [finance, financial, accounting]
+    contacts: ["CFO", "Head of Finance", "VP Finance", "Finance Director", "Head of FP&A", "Financial Controller"]
+    roles:
+      - {name: "Financial Analyst (FP&A)", titles: ["financial analyst", "fp&a", "fp ?& ?a", "finance analyst", "financial planning"]}
+      - {name: "Finance Manager", titles: ["finance manager", "finance associate", "finance lead", "business controller"]}
+      - {name: "Accountant", titles: ["accountant", "accounting", "bookkeep", "controller"]}
+      - {name: "Investment / VC Analyst", titles: ["investment (analyst|associate)", "venture (analyst|associate|capital)", "\\bvc\\b", "private equity", "investor relations"]}
+
+  product:
+    label: "Product"
+    words: [product]
+    contacts: ["Head of Product", "VP Product", "CPO", "Chief Product Officer", "Director of Product", "Product Lead", "Group Product Manager"]
+    roles:
+      - {name: "Product Manager", titles: ["product manager", "product owner", "associate product manager", "\\bapm\\b", "produktmanager", "product lead"]}
+      - {name: "Technical Product Manager", titles: ["technical product manager", "\\btpm\\b", "platform product manager", "ai product manager"]}
+      - {name: "Product Operations", titles: ["product operations", "product ops"]}
+      - {name: "Product Analyst", titles: ["product analyst", "product data analyst", "product analytics"]}
+
+  design:
+    label: "Design"
+    words: [design, ux, creative]
+    contacts: ["Head of Design", "VP Design", "Design Director", "Chief Design Officer", "Design Lead", "Head of UX"]
+    roles:
+      - {name: "Product Designer", titles: ["product designer", "ux designer", "ui designer", "ux/ui", "ui/ux", "interaction designer"]}
+      - {name: "UX Researcher", titles: ["ux research", "user research", "design research"]}
+      - {name: "Brand / Graphic Designer", titles: ["brand designer", "graphic designer", "visual designer", "communication designer", "motion designer"]}
+
+  engineering:
+    label: "Software engineering"
+    words: [engineering, software, tech, technology]
+    contacts: ["CTO", "VP Engineering", "Head of Engineering", "Engineering Manager", "Director of Engineering", "Tech Lead", "Co-Founder & CTO"]
+    roles:
+      - {name: "Software Engineer", titles: ["software engineer", "software developer", "\\bswe\\b", "softwareentwickler", "programmer", "developer"]}
+      - {name: "Backend Engineer", titles: ["back.?end (engineer|developer)", "(python|java|go|golang|node|rust|ruby|php|\\.net) (engineer|developer)", "api engineer"]}
+      - {name: "Frontend Engineer", titles: ["front.?end (engineer|developer)", "(react|vue|angular|typescript|javascript) (engineer|developer)", "web developer", "ui engineer"]}
+      - {name: "Full-Stack Engineer", titles: ["full.?stack", "product engineer", "founding engineer"]}
+      - {name: "Mobile Engineer (iOS / Android)", titles: ["mobile (engineer|developer)", "\\bios\\b", "android", "react native", "flutter"]}
+      - {name: "DevOps / Platform Engineer", titles: ["devops", "platform engineer", "site reliability", "\\bsre\\b", "infrastructure engineer", "cloud engineer"]}
+      - {name: "QA / Test Engineer", titles: ["\\bqa\\b", "quality assurance", "test engineer", "test automation", "\\bsdet\\b"]}
+      - {name: "Security Engineer", titles: ["security engineer", "security analyst", "cyber.?security", "appsec", "infosec", "penetration test"]}
+      - {name: "Solutions Architect", titles: ["solutions? architect", "software architect", "cloud architect", "enterprise architect"]}
+      - {name: "Embedded / Hardware Engineer", titles: ["embedded", "firmware", "hardware engineer", "robotics engineer", "electrical engineer"]}
+      - {name: "Engineering Manager", titles: ["engineering manager", "tech lead", "team lead.{0,20}engineer", "head of engineering"]}
+      - {name: "IT Administrator / Support", titles: ["it (administrator|admin|support|manager|specialist)", "system administrator", "sysadmin", "helpdesk", "workplace engineer"]}
+
+  ai:
+    label: "AI and machine learning"
+    words: [ai, ml, machine, learning, research]
+    contacts: ["Head of AI", "VP AI", "Head of Machine Learning", "Chief AI Officer", "CTO", "Head of Research", "ML Lead", "Director of AI"]
+    roles:
+      - {name: "AI Engineer", titles: ["ai engineer", "applied ai", "\\bllm\\b", "gen.?ai", "generative ai", "ai developer", "ai software engineer", "agent engineer"]}
+      - {name: "Machine Learning Engineer", titles: ["machine learning engineer", "\\bml engineer\\b", "\\bmle\\b", "deep learning", "computer vision", "\\bnlp\\b", "mlops"]}
+      - {name: "AI Research Scientist", titles: ["research scientist", "research engineer", "ai research", "applied scientist", "ml research"]}
+      - {name: "AI Solutions / Forward Deployed Engineer", titles: ["forward deployed", "ai solutions?", "ai consultant", "ai implementation", "ai automation", "automation engineer"]}
+      - {name: "AI Product Manager", titles: ["ai product", "product manager.{0,15}\\b(ai|ml)\\b", "\\b(ai|ml)\\b.{0,15}product manager"]}
+      - {name: "Prompt Engineer / AI Operations", titles: ["prompt engineer", "ai operations", "ai ops", "ai specialist", "ai trainer", "conversation designer"]}
+
+  data:
+    label: "Data"
+    words: [data, analytics, science]
+    contacts: ["Head of Data", "VP Data", "Chief Data Officer", "Head of Analytics", "Director of Data Science", "Data Lead", "Head of Data Science"]
+    roles:
+      - {name: "Data Scientist", titles: ["data scientist", "data science", "applied scientist", "decision scientist", "quantitative (analyst|researcher)"]}
+      - {name: "Data Analyst", titles: ["data analyst", "analytics (analyst|associate|manager)", "insights analyst", "reporting analyst", "\\bbi analyst\\b"]}
+      - {name: "Data Engineer", titles: ["data engineer", "data platform", "etl developer", "data infrastructure", "analytics engineer"]}
+      - {name: "Analytics Engineer", titles: ["analytics engineer", "\\bdbt\\b", "bi engineer", "bi developer"]}
+      - {name: "Business Intelligence (BI) Analyst", titles: ["business intelligence", "\\bbi\\b", "tableau", "power bi"]}
+
+  people:
+    label: "People and talent"
+    words: [people, talent, hr, recruiting]
+    contacts: ["Head of People", "VP People", "Chief People Officer", "Head of Talent", "Head of HR", "Head of Talent Acquisition"]
+    roles:
+      - {name: "Recruiter / Talent Acquisition", titles: ["recruiter", "talent acquisition", "talent partner", "sourcer", "recruiting"]}
+      - {name: "People Operations / HR Manager", titles: ["people operations", "people ops", "\\bhr\\b", "human resources", "people partner", "hrbp", "people (and|&) culture"]}
+
+  legal:
+    label: "Legal and compliance"
+    words: [legal, compliance]
+    contacts: ["General Counsel", "Head of Legal", "Chief Legal Officer", "Head of Compliance", "Legal Director"]
+    roles:
+      - {name: "Legal Counsel", titles: ["legal counsel", "\\bcounsel\\b", "lawyer", "legal (associate|manager|operations)", "paralegal"]}
+      - {name: "Compliance Manager", titles: ["compliance", "risk (manager|analyst)", "\\baml\\b", "data protection", "privacy (manager|counsel)"]}

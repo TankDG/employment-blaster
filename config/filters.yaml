@@ -1,0 +1,46 @@
+# ============================================================
+# FILTERS (generic defaults)
+#
+# The personal parts are generated from config/profile.yaml when the
+# app loads this file:
+#   location            from your cities, countries and remote regions
+#   language_required   from the languages you do not speak
+#   too_senior          from experience.max_years_required
+#   user_title/user_body, company_blocklist   from profile.exclude
+# What stays here are the rules that apply to everyone.
+# ============================================================
+location:
+  geo_id_hint: ''
+  accept_patterns: []
+  remote_requires_anchor: true
+  reject_patterns:
+  - remote.*\b(us only|usa only|united states only|latam|apac|india)\b
+hard_exclude:
+  too_senior:
+    scope: body
+    patterns:
+    - (?<![-–] )(?<![-–])(?<!to )\b([4-9]|1[0-9])\s*\+?\s*(-|–|to)?\s*\d*\s*\+?\s*years
+    - (minimum|min\.?|at least)( of)? ([4-9]|1[0-9]) years
+    - \b(four|five|six|seven|eight|nine|ten)\+? (or more )?years
+    - \b([4-9]|1[0-9])\+?\s*jahre
+  senior_title:
+    scope: title
+    patterns:
+    - \b(staff|principal|director|vp|chief|head of)\b
+    allow_if_present:
+    - chief of staff
+    - founder'?s associate
+    - founding associate
+    - staff engineer.{0,20}intern
+    exclude_plain_senior: true
+  other:
+    scope: both
+    patterns:
+    - unpaid
+    - commission.?only
+    - equity.?only
+    - werkstudent
+    - working student
+    - ausbildung
+company_blocklist: []
+language_exempt_companies: []
