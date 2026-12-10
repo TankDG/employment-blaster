@@ -106,9 +106,10 @@ user's own from their CV and save with `save_cv_blocks`:
 - `education`, `skills` (`technical`, `aliases`, `languages`), `projects`.
 
 **9. Keys.** Call `keys_help` and walk them through the ones worth having, in
-this order. All are optional. For each one, tell them they can type it in
+this order. Clay is required, the others are optional. For each one, tell them they can type it in
 the setup page or paste it to you here.
-- **Clay** (finds the people): sign up at app.clay.com, the free plan is
+- **Clay** (required: it finds the people, and without it there is nobody
+  to contact): sign up at app.clay.com, the free plan is
   enough to start. Settings, API keys, create a key. Paste it in the setup page.
 - **Anthropic** (optional): with a key the app writes the personal emails
   on its own with Claude Sonnet (Sonnet is fine). Without a key, **you write
@@ -117,9 +118,9 @@ the setup page or paste it to you here.
 - **Gmail** (drafts, labels, tracking): their Gmail address plus an app
   password. Steps: turn on 2-Step Verification, open
   myaccount.google.com/apppasswords, create one, paste the 16 letters in the
-  setup page. Stress that it is not their normal password, that the app only
-  creates drafts and never sends, and that they can delete the app password
-  at any time.
+  setup page. Stress that it is not their normal password, that the app
+  sends only the emails they tick themselves (20 a day at most), and that
+  they can delete the app password at any time.
 - **Proxy** (only for heavy LinkedIn use): explain they can skip it at first.
   The app works without it, just slower when LinkedIn rate limits.
 
@@ -148,9 +149,10 @@ says "write my outreach", "write the emails" or similar:
 
 ## Gmail
 
-- `gmail_create_drafts` puts a draft per ready contact in their Gmail, with
-  CV and signature, under the label `Jobs/<Company>`. Ask before calling it.
-  The user sends the drafts themselves.
+- Sending is the user's job: in the app, under Outreach, they tick the
+  people and press Send (at most 20 a day). You have no tool that sends,
+  and you never send for them. You can prepare: write the texts, and if
+  they ask, put drafts in their Gmail with `gmail_create_drafts`.
 - `gmail_check` finds what was sent, who replied, what bounced, and mail
   that reads like a rejection. Report the numbers. For each possible
   rejection, show the company and the excerpt and ask.

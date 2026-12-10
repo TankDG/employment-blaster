@@ -98,7 +98,8 @@ contact, taken from `config/role_catalog.yaml`. For the CV content, copy `config
 
 ## Keys
 
-All optional. The app starts without any and tells you what is switched off.
+Clay is required. The others are optional, and the app tells you what each
+missing one switches off.
 Type them in the **Keys** section of the setup page, or paste them to Claude
 during setup and it saves them for you. Either way they end up in `.env` in
 this folder and only ever travel to their own service. The setup page is the
@@ -106,14 +107,11 @@ more private route, because a pasted key stays in your chat history.
 
 | Key | What you get | Where |
 | --- | --- | --- |
-| `CLAY_API_KEY` | The people to contact at each company | app.clay.com (the free plan is enough to start), Settings, API keys |
+| `CLAY_API_KEY` | **Required.** The people to contact at each company. Without it there is nobody to write to | app.clay.com (the free plan is enough to start), Settings, API keys |
 | `ANTHROPIC_API_KEY` | The app writes the personal emails by itself (Sonnet is fine). Without it, Claude writes them when you say "write my outreach" | console.anthropic.com, API keys. Pay as you go, about one cent per email |
-| `GMAIL_ADDRESS` / `GMAIL_APP_PASSWORD` | Drafts created in your Gmail with CV and signature, filed under `Jobs/Company`; sent, reply and bounce tracking; rejected companies moved to `Jobs Rejected/Company`. Never sends | An app password from myaccount.google.com/apppasswords (needs 2-Step Verification). Not your normal password |
+| `GMAIL_ADDRESS` / `GMAIL_APP_PASSWORD` | Sending the emails you tick (20 a day at most) or saving them as drafts, with CV and signature; labels `Jobs/Company`; reply and bounce tracking; rejected companies moved to `Jobs Rejected/Company` | An app password from myaccount.google.com/apppasswords (needs 2-Step Verification). Not your normal password |
 | `SMARTPROXY_USER` / `SMARTPROXY_PASS` | Fewer LinkedIn rate limits when reading many postings | Any rotating residential proxy. Set its host in `config/settings.yaml` under `proxy.host` |
-| `SHEET_WEBHOOK_URL` | The tracker mirrored to a Google Sheet | `optional/google_sheet/README.md` |
 
-Without Clay you can still export contacts as CSV from any tool and drop the
-file in the app.
 
 ## Chrome extension (email formats)
 
@@ -123,6 +121,10 @@ through RocketReach's public pages, read by a small extension in your own Chrome
 1. Chrome, `chrome://extensions`, turn on Developer mode.
 2. Load unpacked, pick the `chrome_extension` folder.
 3. Log in to a free RocketReach account in that Chrome.
+
+Lookups open as background tabs that close by themselves, so you can keep
+using your computer while the app works. If a site asks for a human check,
+that one tab stays open and the app tells you under Notifications.
 
 ## Use
 
@@ -141,9 +143,15 @@ The main page is a dashboard:
   new roles. Run it as often as you like.
 - **Paste links**: job postings (LinkedIn, Greenhouse, Lever, Ashby and
   others) or company websites. Jobs you paste are always kept.
-- **Gmail**: creates the drafts in your Gmail with CV and signature, filed
-  under the label `Jobs/Company`. You review and send them yourself. "Check"
-  finds what was sent, who replied and what bounced. Marking a company as
+- **Outreach**: the table of everyone you could write to. Click a row to
+  read or change the email. Tick the people you choose and press **Send
+  selected**: the emails go out from your own Gmail with your signature and
+  the CV for that company. The app sends **at most 20 a day** (change
+  `outreach.daily_limit` in `config/settings.yaml`); the rest wait for
+  tomorrow. "Make Gmail drafts" puts them in your Drafts instead. Nothing is
+  ever sent that you did not tick.
+- **Gmail**: "Check" finds what was sent, who replied and what bounced.
+  Everything is filed under the label `Jobs/Company`. Marking a company as
   rejected stops outreach to it and moves its mail to `Jobs Rejected/Company`.
 - **Your files**: buttons that open the CVs, contacts and workspace folders.
 - **Logs** shows every step in detail.
@@ -193,12 +201,9 @@ email formats, AI and template outreach, language aware messages, workbook.
 New and lightly tested: **Find jobs for my profile** uses LinkedIn's public
 search. It can be rate limited without a proxy. If it returns little, paste links.
 
-New and not yet run against a real mailbox: the **Gmail** card (drafts,
-labels, tracking, rejected). The logic is tested against a simulated mailbox.
+New and not yet run against a real mailbox: **Outreach** sending and the
+**Gmail** card (drafts, labels, tracking, rejected). The logic is tested against a simulated mailbox.
 If a step fails it says why and changes nothing.
-
-The Google Sheet (`optional/google_sheet`) is no longer needed. It remains
-for people who want the tracker as a spreadsheet.
 
 ## Privacy
 

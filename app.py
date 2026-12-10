@@ -12,6 +12,7 @@ import os
 import queue
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 
@@ -38,6 +39,9 @@ def _only_this_computer():
     """The app has no password, so it only answers its own pages: a request
     that another website makes from the browser is refused, and so is any
     request that reached it under a name other than localhost."""
+    if request.path in ("/api/lookup-next", "/api/format-from-browser") and \
+            request.headers.get("Origin", "").startswith("chrome-extension://"):
+        return None          # the app's own Chrome extension
     host = (request.host or "").split(":")[0]
     if host not in ("127.0.0.1", "localhost", "[::1]", "::1"):
         return jsonify({"error": "this app only answers on localhost"}), 403
@@ -251,15 +255,15 @@ def collect():
         step("Company website and email format")
         p.enrich_company_facts()
         p.save_state()
-        # people first: they are what the sheet and the drafts need
+        # people first: they are what the drafts need
         step("Finding people through Clay")
         n = p.find_people(only_missing=True)
         log(f"  {n} people found")
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         out = p.write_workbook(build=False)
         log(f"Workbook updated: {out}")
-        # the slow, optional parts after the sheet is already usable
+        # the slow, optional parts afterwards
         step("Application links from the company sites")
         p.find_apply_links()
         p.save_state()
@@ -271,7 +275,7 @@ def collect():
         if do_brief:
             p.write_clay_brief(resolve=resolve)
             p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
 
     run_async("collect", work)
@@ -362,7 +366,7 @@ def upload():
             log("Every company has contacts.")
         step("CV per company")
         p.build_cvs()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
         log("Workbook updated")
 
@@ -438,7 +442,7 @@ def set_company_field():
                              source=(body.get("source") or "manual"),
                              rocketreach_url=(body.get("rocketreach_url") or ""))
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
         log(f"{comp.name}: domain {comp.email_domain or '(blank)'}, format {comp.email_format or '(blank)'}")
 
@@ -492,7 +496,7 @@ def relookup():
             step("Writing the personalised texts still missing")
             p.write_personal_texts()
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
 
     run_async("lookup", work)
@@ -562,7 +566,7 @@ def clay_formats():
         n = p.learn_formats_from_clay(company=name, force=force, skip=skip)
         log(f"  {n} formats learned")
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
 
     run_async("clay formats", work)
@@ -602,7 +606,7 @@ def people():
         n = p.find_people(only_missing=not (name or replace_all), company=name, replace=replace_all, local=local)
         log(f"  {n} people found")
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
 
     run_async("people", work)
@@ -651,7 +655,7 @@ def write_texts():
         step("Writing the personalised texts")
         n = p.write_personal_texts()
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
         log(f"  {n} texts written")
 
@@ -735,35 +739,17 @@ def formats():
         n = p.refresh_formats(only_overridden=False)
         log(f"  {n} formats changed")
         p.save_state()
-        step("Workbook and Google Sheet")
+        step("Workbook")
         p.write_workbook(build=False)
 
     run_async("formats", work)
     return jsonify({"ok": True})
 
 
-def _sheet_drafts() -> str:
-    """Ask the optional Google Sheet script to create the drafts."""
-    import json as _json, requests as _rq
-    url = os.environ.get("SHEET_WEBHOOK_URL", "").strip()
-    try:
-        r = _rq.post(url, data=_json.dumps({"action": "drafts"}), headers={"Content-Type": "application/json"},
-                     timeout=300, allow_redirects=False)
-        if r.status_code in (301, 302, 303, 307):
-            r = _rq.get(r.headers.get("Location", ""), timeout=300)
-        try:
-            return r.json().get("drafts") or r.text[:300]
-        except ValueError:
-            return "the sheet script is an older version: paste Code.gs again and deploy a new version"
-    except Exception as exc:  # noqa: BLE001
-        return f"failed: {exc}"
-
-
 @app.post("/api/drafts")
 def make_drafts():
     """Create Gmail drafts for every READY contact, with the CV and the
-    signature, filed under Jobs/<Company>. Never sends. Uses Gmail directly
-    when it is connected in Setup, otherwise the optional Google Sheet."""
+    signature, filed under Jobs/<Company>. Never sends."""
     if STATE["running"]:
         return jsonify({"error": "already running"}), 409
     from src.http import load_env
@@ -771,14 +757,11 @@ def make_drafts():
     load_env()
     body = request.get_json(silent=True) or {}
     if not Gmail().available:
-        if os.environ.get("SHEET_WEBHOOK_URL", "").strip():
-            msg = _sheet_drafts()
-            log(f"Gmail drafts (through the sheet): {msg}")
-            return jsonify({"ok": True, "message": msg})
         return jsonify({"error": "Gmail is not connected yet. Open Setup, Keys, and fill in GMAIL_ADDRESS and GMAIL_APP_PASSWORD."}), 400
     p = pipeline()
     try:
-        res = outbox.create_drafts(p, company=body.get("company", ""), include_contacted=bool(body.get("include_contacted")))
+        res = outbox.create_drafts(p, company=body.get("company", ""), include_contacted=bool(body.get("include_contacted")),
+                                   ids=body.get("ids") or None)
     except Exception as exc:
         return jsonify({"error": str(exc)}), 502
     p.save_state()
@@ -789,6 +772,43 @@ def make_drafts():
         msg += " No CV file found for: " + ", ".join(res["without_cv"]) + "."
     log("Gmail drafts: " + msg)
     return jsonify({"ok": True, "message": msg, **res})
+
+
+@app.get("/api/outreach")
+def outreach_list():
+    return jsonify(outbox.outreach_rows(pipeline()))
+
+
+@app.post("/api/outreach/text")
+def outreach_text():
+    b = request.get_json(force=True) or {}
+    p = pipeline()
+    res = outbox.save_text(p, b.get("id", ""), b.get("subject", ""), b.get("body", ""))
+    if res.get("error"):
+        return jsonify(res), 400
+    p.save_state()
+    return jsonify(res)
+
+
+@app.post("/api/outreach/send")
+def outreach_send():
+    """Send the emails ticked in the app. Only a person pressing the button
+    reaches this: there is no assistant tool for sending."""
+    if STATE["running"]:
+        return jsonify({"error": "already running"}), 409
+    ids = (request.get_json(force=True) or {}).get("ids") or []
+    if not ids:
+        return jsonify({"error": "tick at least one row"}), 400
+    p = pipeline()
+    try:
+        res = outbox.send_selected(p, ids)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 502
+    p.save_state()
+    log(f"Sent {len(res['sent'])} emails ({res['sent_today']} of {res['daily_limit']} today)"
+        + (f", {len(res['held_for_tomorrow'])} held for tomorrow" if res["held_for_tomorrow"] else "")
+        + (f", {len(res['failed'])} failed" if res["failed"] else ""))
+    return jsonify({"ok": True, **res})
 
 
 @app.get("/api/gmail")
@@ -830,6 +850,14 @@ def gmail_rejected():
     return jsonify({"ok": True, **res})
 
 
+@app.get("/api/lookup-next")
+def lookup_next():
+    """The Chrome extension waits here for the next page to read. It opens
+    the page as a background tab, so lookups never take over the screen."""
+    from src.enrich import next_lookup
+    return jsonify({"url": next_lookup(20)})
+
+
 @app.post("/api/format-from-browser")
 def format_from_browser():
     """The Chrome reader extension posts the Google results here."""
@@ -839,6 +867,10 @@ def format_from_browser():
     if key:
         deliver_browser_answer(key, body)
         log(f"    chrome: results received for {key} ({len(body.get('items') or [])} RocketReach links)")
+        if body.get("captcha"):
+            notes().add("info", "A website asked for a human check during an email format lookup. "
+                                "The tab was left open in Chrome: solve it there and run the lookup again.",
+                        key=f"captcha:{time.strftime('%Y-%m-%d %H')}")
     return jsonify({"ok": True})
 
 
@@ -885,24 +917,6 @@ def format_test():
                     log(f"      parser: {e._best_format_in_text(snip.lower()) or '-'}")
 
     run_async("format test", work)
-    return jsonify({"ok": True})
-
-
-@app.post("/api/sync")
-def sync_sheet():
-    if STATE["running"]:
-        return jsonify({"error": "already running"}), 409
-
-    def work():
-        from src import sheet_sync
-        p = pipeline()
-        step("Workbook and Google Sheet")
-        p._write_workbook_file()
-        # this one waits for the sheet's answer, so the result is in the log
-        log("  " + sheet_sync.push(p.jobs, p.contacts, p.companies, p.paths["cv_dir"],
-                                   p.settings["candidate"]["cv_filename_pattern"]))
-
-    run_async("sync", work)
     return jsonify({"ok": True})
 
 
@@ -1452,13 +1466,12 @@ table.pend button.mini{font-size:12px;padding:3px 9px}
 <div class="wrap">
   <header>
     <h1>Employment Blaster</h1>
-    <span class="sub">paste a job, get the sheet filled</span>
+    <span class="sub">find the jobs, reach the people</span>
     <span id="badge" class="pill" style="display:none"></span>
     <div class="tools">
       <a href="/setup">Setup</a>
       <a href="#" id="b-discover" title="Finds new companies hiring for your roles in your cities, and checks the companies you already have for new roles">Find jobs for my profile</a>
       <a href="/logs" target="_blank">Logs</a>
-      <a href="#" id="b-sync" title="Push the current state to the Google Sheet">Sync sheet</a>
       <a href="#" id="b-restart">Reload app</a>
       <a href="#" id="b-quit" title="Stop Employment Blaster">Quit</a>
     </div>
@@ -1506,10 +1519,21 @@ table.pend button.mini{font-size:12px;padding:3px 9px}
   </div>
 
   <div class="card" style="margin-top:18px">
+    <h2>Outreach <span id="o-count" class="pill"></span></h2>
+    <div style="font-size:13.5px;color:var(--muted);margin-bottom:10px">Tick the people you want to write to. Click a row to read or change the email. Nothing goes out unless you tick it and press Send. The app sends at most <b id="o-limit" style="color:var(--ink)">20</b> emails a day.</div>
+    <div class="row" style="margin:0 0 10px">
+      <button id="o-send" class="primary">Send selected</button>
+      <button id="o-draft" title="Puts the selected emails in your Gmail Drafts instead of sending">Make Gmail drafts of selected</button>
+      <label class="chk"><input type="checkbox" id="o-all"> select all ready</label>
+      <label class="chk"><input type="checkbox" id="o-done"> show sent and skipped</label>
+    </div>
+    <div style="overflow:auto;max-height:520px"><table id="o-table" style="width:100%;border-collapse:collapse;font-size:13.5px"></table></div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
     <h2>Gmail</h2>
     <div id="gm-line" style="font-size:13.5px;color:var(--muted)"></div>
     <div class="row">
-      <button id="b-drafts" class="primary" title="Every ready contact becomes a Gmail draft with your CV and signature, filed under Jobs/Company. Nothing is sent.">Create Gmail drafts</button>
       <button id="b-gcheck" title="Looks in your Gmail for drafts you sent, replies, bounces and mail that reads like a rejection">Check sent, replies and rejections</button>
       <select id="gm-company" style="padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px"></select>
       <button id="b-reject" title="Stops outreach to this company and moves its mail to Jobs Rejected/Company">Mark as rejected</button>
@@ -1560,7 +1584,7 @@ table.pend button.mini{font-size:12px;padding:3px 9px}
       <div>
         <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600">Start over</h2>
         <div class="row" style="margin-top:4px"><button id="b-reset">Forget the last run</button></div>
-        <p class="hint">Clears collected jobs and contacts here. The sheet and the CV folder are untouched.</p>
+        <p class="hint">Clears collected jobs and contacts here. The CV folder is untouched.</p>
       </div>
     </div>
   </details>
@@ -1629,7 +1653,7 @@ function renderChecks(steps, running, s){
   if(running) hint.textContent = '';
   else if(s.jobs && !s.contacts) hint.textContent = 'No people yet: open Details and fixes, check the rows in orange, then Find people.';
   else if(s.contacts && s.to_write && !s.writer_key) hint.textContent = s.to_write + ' personal emails are waiting. No API key is set, so ask Claude: "write my outreach".';
-  else if(s.contacts) hint.textContent = 'Next: open outreach.xlsx in the workspace folder, or the Google Sheet if you connected one.';
+  else if(s.contacts) hint.textContent = 'Next: tick the people under Outreach and press Send, or make Gmail drafts of them.';
   else hint.textContent = '';
 }
 
@@ -1753,7 +1777,7 @@ async function gmail(){
   $('gm-line').innerHTML = g.connected
     ? `Connected. ${g.ready} ready to draft · ${g.drafted} drafts waiting for you to send · ${g.sent} sent · ${g.replied} replied · ${g.bounced} bounced` +
       (g.rejected_companies.length ? ` · rejected: ${g.rejected_companies.map(esc).join(', ')}` : '') +
-      `<br>Drafts and sent mail are filed under the Gmail label <b style="color:var(--ink)">Jobs / Company</b>. A rejected company moves to <b style="color:var(--ink)">Jobs Rejected / Company</b>. Nothing is ever sent for you.`
+      `<br>Drafts and sent mail are filed under the Gmail label <b style="color:var(--ink)">Jobs / Company</b>. A rejected company moves to <b style="color:var(--ink)">Jobs Rejected / Company</b>. Emails go out only when you tick them under Outreach and press Send.`
     : 'Not connected. Open <a href="/setup">Setup</a>, Keys, and add your Gmail address and an app password. The app then creates drafts, files them per company and tracks replies.';
   $('gm-possible').innerHTML = (g.possible_rejections || []).map(r =>
     `<div style="border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:6px">Looks like a rejection from <b>${esc(r.company)}</b>: ${esc(r.subject)}<br><span style="color:var(--muted)">${esc(r.excerpt)}</span><br><button style="margin-top:6px" onclick="reject('${esc(r.company).replace(/'/g, "\\'")}')">Yes, mark ${esc(r.company)} as rejected</button></div>`).join('');
@@ -1771,13 +1795,6 @@ $('b-gcheck').onclick = async () => {
     const r = await (await fetch('/api/gmail/check', {method: 'POST'})).json();
     alert(r.error || `${r.newly_sent} newly sent, ${r.new_replies} new replies, ${r.bounced} bounced, ${r.possible_rejections.length} possible rejections.`);
   } finally { $('b-gcheck').disabled = false; $('b-gcheck').textContent = 'Check sent, replies and rejections'; gmail(); }
-};
-$('b-drafts').onclick = async () => {
-  $('b-drafts').disabled = true; $('b-drafts').textContent = 'Creating drafts…';
-  try {
-    const r = await (await fetch('/api/drafts', {method: 'POST'})).json();
-    alert(r.message || r.error || 'done');
-  } finally { $('b-drafts').disabled = false; $('b-drafts').textContent = 'Create Gmail drafts'; gmail(); }
 };
 gmail();
 const KIND = {reply:'Reply', sent:'Sent', bounce:'Bounced', rejection:'Rejection?', interview:'Interview?', case:'Business case?', offer:'Offer?', jobs:'Jobs', info:'Note'};
@@ -1808,10 +1825,61 @@ async function setStage(company, stage, note){
 async function dismiss(id){ await fetch('/api/notifications/dismiss', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})}); dash(); }
 $('n-clear').onclick = e => { e.preventDefault(); dismiss(0); };
 dash(); setInterval(dash, 15000);
+let OUT = {rows: []}, PICKED = new Set(), OPEN = '';
+async function outreach(){
+  OUT = await (await fetch('/api/outreach')).json();
+  $('o-limit').textContent = OUT.daily_limit;
+  $('o-count').textContent = `${OUT.sent_today} of ${OUT.daily_limit} sent today`;
+  drawOutreach();
+}
+function drawOutreach(){
+  const th = 'text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)';
+  const td = 'padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top';
+  const rows = OUT.rows.filter(r => $('o-done').checked || r.selectable || r.status === 'READY' || r.status === 'DRAFTED');
+  $('o-table').innerHTML = rows.length ? `<tr><th style="${th}"></th><th style="${th}">Company</th><th style="${th}">Person</th><th style="${th}">Email</th><th style="${th}">Subject</th><th style="${th}">Status</th></tr>` +
+    rows.map(r => { const id = esc(r.id); const open = OPEN === r.id;
+      return `<tr style="cursor:pointer;${r.selectable?'':'opacity:.6'}" onclick="toggleRow('${id}')">
+        <td style="${td}" onclick="event.stopPropagation()"><input type="checkbox" ${r.selectable?'':'disabled'} ${PICKED.has(r.id)?'checked':''} onchange="pick('${id}', this.checked)"></td>
+        <td style="${td}"><b>${esc(r.company)}</b><div style="color:var(--muted);font-size:12px">${esc(r.role)}</div></td>
+        <td style="${td}">${esc(r.name)}<div style="color:var(--muted);font-size:12px">${esc(r.title)}</div></td>
+        <td style="${td};font-family:var(--mono);font-size:12px">${esc(r.email)}<div style="color:var(--muted)">${esc(r.email_status||'')}</div></td>
+        <td style="${td}">${esc(r.subject||'')}</td>
+        <td style="${td}">${esc(r.status)}${r.replied?' · replied':''}${r.sent_on?`<div style="color:var(--muted);font-size:12px">${esc(r.sent_on)}</div>`:''}${!r.selectable&&r.why_not?`<div style="color:var(--muted);font-size:12px">${esc(r.why_not)}</div>`:''}</td></tr>` +
+        (open ? `<tr><td></td><td colspan="5" style="padding:8px 8px 14px" onclick="event.stopPropagation()">
+          <input type="text" id="e-subject" value="${esc(r.subject||'')}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:6px" ${r.selectable?'':'disabled'}>
+          <textarea id="e-body" style="min-height:190px;font:13.5px/1.55 inherit" ${r.selectable?'':'disabled'}>${esc(r.body||'')}</textarea>
+          ${r.linkedin_note?`<div style="color:var(--muted);font-size:12.5px;margin-top:6px">LinkedIn note: ${esc(r.linkedin_note)} ${r.linkedin?`<a href="${esc(r.linkedin)}" target="_blank">open profile</a>`:''}</div>`:''}
+          ${r.selectable?`<div class="row"><button onclick="saveText('${id}')">Save changes</button><span style="color:var(--muted);font-size:12.5px">Your signature and CV are added when it is sent.</span></div>`:''}</td></tr>` : ''); }).join('')
+    : '<tr><td class="empty">No one to write to yet. Find jobs first, then the people appear here.</td></tr>';
+  const n = [...PICKED].length; $('o-send').textContent = n ? `Send selected (${n})` : 'Send selected';
+}
+function pick(id, on){ on ? PICKED.add(id) : PICKED.delete(id); drawOutreach(); }
+function toggleRow(id){ OPEN = OPEN === id ? '' : id; drawOutreach(); }
+async function saveText(id){
+  const r = await (await fetch('/api/outreach/text', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id, subject: $('e-subject').value, body: $('e-body').value})})).json();
+  if(r.error) alert(r.error); await outreach();
+}
+$('o-all').onchange = e => { PICKED = new Set(e.target.checked ? OUT.rows.filter(r => r.selectable).map(r => r.id) : []); drawOutreach(); };
+$('o-done').onchange = drawOutreach;
+$('o-send').onclick = async () => {
+  const ids = [...PICKED]; if(!ids.length){ alert('Tick the people you want to write to first.'); return; }
+  const left = OUT.daily_limit - OUT.sent_today;
+  if(!confirm(`Send ${Math.min(ids.length, Math.max(left,0))} email${ids.length===1?'':'s'} now from your Gmail?` + (ids.length > left ? ` Today's limit is ${OUT.daily_limit}: ${Math.max(ids.length-Math.max(left,0),0)} will wait for tomorrow.` : '') + ' This cannot be undone.')) return;
+  $('o-send').disabled = true; $('o-send').textContent = 'Sending…';
+  try {
+    const r = await (await fetch('/api/outreach/send', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids})})).json();
+    alert(r.error || `${r.sent.length} sent (${r.sent_today} of ${r.daily_limit} today).` + (r.held_for_tomorrow.length ? ` ${r.held_for_tomorrow.length} wait for tomorrow.` : '') + (r.failed.length ? ` Failed: ${r.failed.join('; ')}` : ''));
+  } finally { $('o-send').disabled = false; PICKED = new Set(); $('o-all').checked = false; await outreach(); dash(); gmail(); }
+};
+$('o-draft').onclick = async () => {
+  const ids = [...PICKED]; if(!ids.length){ alert('Tick the people first.'); return; }
+  const r = await (await fetch('/api/drafts', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids})})).json();
+  alert(r.message || r.error); PICKED = new Set(); await outreach(); gmail();
+};
+outreach();
 $('b-collect').onclick = () => post('/api/collect', {sites: $('sites').value, links: $('links').value, others: $('others').value, expand: $('expand').checked, resolve: true});
 $('b-clear-contacts').onclick = async () => { if(busy) return; await fetch('/api/clear-contacts', {method:'POST'}); setTimeout(refresh, 300); };
 $('b-restart').onclick = async e => { e.preventDefault(); await post('/api/restart'); setTimeout(() => location.reload(), 4000); };
-$('b-sync').onclick = async e => { e.preventDefault(); await post('/api/sync'); };
 $('b-quit').onclick = async e => { e.preventDefault(); const r = await fetch('/api/quit', {method:'POST'}); if(r.ok) document.body.innerHTML = '<div style="padding:60px;font:16px system-ui">Employment Blaster is stopped. Start it again from the icon on your Desktop.</div>'; else alert((await r.json()).error); };
 function openFolder(which){ fetch('/api/open-folder', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({which})}); }
 $('b-discover').onclick = async e => { e.preventDefault(); await post('/api/discover'); };
